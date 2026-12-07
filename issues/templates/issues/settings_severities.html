@@ -1,0 +1,205 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taiga - Settings - Severities</title>
+    <style>
+        .delete-modal-toggle:checked ~ .delete-modal-overlay { display: flex; }
+        .delete-modal-overlay {
+            display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.4); z-index: 9999;
+            align-items: center; justify-content: center;
+        }
+        .delete-modal-content {
+            background: white; padding: 40px 50px; border-radius: 4px;
+            width: 450px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); font-family: inherit;
+        }
+        .modal-btn-delete {
+            background-color: #e44057; color: white; border: none; padding: 8px 16px;
+            border-radius: 4px; font-weight: 600; cursor: pointer; text-decoration: none;
+        }
+        .modal-btn-delete:hover { background-color: #d13045; }
+    </style>
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+<div class="main-wrapper">
+    {% include 'topbar.html' %}
+
+    <div class="content-layout">
+        <div class="left-sidebar">
+            <div class="sidebar-nav">
+                <div class="sidebar-nav-main">
+                    <a href="{% url 'issues_list' %}" class="nav-item">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        Issues
+                    </a>
+                </div>
+
+                <div class="sidebar-nav-bottom">
+                    <a href="{% url 'settings_severities' %}" class="nav-item active">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align: middle; margin-right: 8px;">
+                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        </svg>
+                        Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <main class="main-content settings-page">
+            <div class="settings-layout">
+                <aside class="settings-sections">
+                    <div class="settings-group-title">Attributes</div>
+                    <a class="settings-link " href="{% url 'settings_statuses' %}">Statuses</a>
+                    <a class="settings-link " href="{% url 'settings_priorities' %}">Priorities</a>
+                    <a class="settings-link active" href="{% url 'settings_severities' %}">Severities</a>
+                    <a class="settings-link " href="{% url 'settings_types' %}">Types</a>
+                    <a class="settings-link " href="{% url 'settings_tags' %}">Tags</a>
+                </aside>
+
+                <section class="settings-content">
+                    <h1 class="settings-title">Severities</h1>
+                    <p class="settings-subtitle">
+                        Add, remove or edit the color and name of the severities your issues will go through.
+                    </p>
+
+                    <div class="settings-card">
+                        <div class="settings-card-header">
+                            <span>ISSUES SEVERITIES</span>
+                            <a href="{% url 'settings_severities' %}?new=1" class="btn-small add-new-btn">ADD NEW TYPE</a>
+                        </div>
+
+                        <div class="settings-table">
+                            <div class="settings-table-head">
+                                <div class="col-color">Color</div>
+                                <div class="col-name">Name</div>
+                                <div class="col-slug">Slug</div>
+                                
+                                <div class="col-actions"></div>
+                            </div>
+
+                            {% if show_new_form %}
+                            <form method="post" action="{% url 'severity_create' %}" class="settings-row form-row">
+                                {% csrf_token %}
+                                <div class="col-color">
+                                    <div class="css-dropdown">
+                                        <input type="checkbox" id="color-toggle-new" class="css-dropdown-toggle">
+                                        <label for="color-toggle-new" class="color-preview" style="background: {{ default_color }};"></label>
+                                        <div class="css-dropdown-menu color-menu">
+                                            <div class="color-grid">
+                                                {% for palette_color in color_palette %}
+                                                <label class="color-swatch-label">
+                                                    <input type="radio" name="color" value="{{ palette_color }}" {% if palette_color == default_color %}checked{% endif %}>
+                                                    <span class="color-swatch" style="background: {{ palette_color }};" title="{{ palette_color }}"></span>
+                                                </label>
+                                                {% endfor %}
+                                            </div>
+                                            <div class="color-hex-container">
+                                                <input type="text" name="color_hex" class="color-hex-input" value="{{ default_color }}" placeholder="#RRGGBB">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-name"><input type="text" name="name" class="inline-input" placeholder="Severity name" required></div>
+                                <div class="col-slug"><span class="auto-slug">Auto</span></div>
+                                <div class="col-actions">
+                                    <button type="submit" class="icon-btn ok-btn">✓</button>
+                                    <a href="{% url 'settings_severities' %}" class="icon-btn cancel-btn">✕</a>
+                                </div>
+                            </form>
+                            {% endif %}
+
+                            <div class="severities-list">
+                            {% for st in severities %}
+                                {% if editing_id == st.id %}
+                                <form method="post" action="{% url 'severity_update' st.id %}" class="settings-row form-row">
+                                    {% csrf_token %}
+                                    <div class="col-color">
+                                        <div class="css-dropdown">
+                                            <input type="checkbox" id="color-toggle-{{ st.id }}" class="css-dropdown-toggle">
+                                            <label for="color-toggle-{{ st.id }}" class="color-preview" style="background: {{ st.color|default:default_color }};"></label>
+                                            <div class="css-dropdown-menu color-menu">
+                                                <div class="color-grid">
+                                                    {% for palette_color in color_palette %}
+                                                    <label class="color-swatch-label">
+                                                        <input type="radio" name="color" value="{{ palette_color }}" {% if palette_color == st.color %}checked{% endif %}>
+                                                        <span class="color-swatch" style="background: {{ palette_color }};" title="{{ palette_color }}"></span>
+                                                    </label>
+                                                    {% endfor %}
+                                                </div>
+                                                <div class="color-hex-container">
+                                                    <input type="text" name="color_hex" class="color-hex-input" value="{{ st.color|default:default_color }}" placeholder="#RRGGBB">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-name"><input type="text" name="name" class="inline-input" value="{{ st.name }}" required></div>
+                                    <div class="col-slug">{{ st.key }}</div>
+                                    <div class="col-actions">
+                                        <button type="submit" class="icon-btn ok-btn">✓</button>
+                                        <a href="{% url 'settings_severities' %}" class="icon-btn cancel-btn">✕</a>
+                                    </div>
+                                    <input type="hidden" name="order" value="{{ st.order }}">
+                                </form>
+                                {% else %}
+                                <div class="settings-row">
+                                    <div class="col-color">
+                                        <span class="color-preview" style="background: {{ st.color|default:default_color }};"></span>
+                                    </div>
+                                    <div class="col-name">{{ st.name }}</div>
+                                    <div class="col-slug">{{ st.key }}</div>
+                                    <div class="col-actions actions-hover">
+                                        <a href="{% url 'settings_severities' %}?edit={{ st.id }}" class="icon-btn edit-btn">✎</a>
+                                        <input type="checkbox" id="delete-modal-{{ st.id }}" class="delete-modal-toggle" style="display:none;">
+                                        <label for="delete-modal-{{ st.id }}" class="icon-btn delete-btn" title="Delete" style="cursor: pointer; text-align: center; display: inline-block;">🗑</label>
+
+                                        <div class="delete-modal-overlay">
+                                            <div class="delete-modal-content">
+                                                <h2 style="text-align: center; margin-bottom: 20px; font-weight: normal;">Delete value</h2>
+                                                <div style="text-align: center; margin-bottom: 20px; font-size: 16px;">{{ st.name }}</div>
+
+                                                <form method="post" action="{% url 'severity_delete' st.id %}">
+                                                    {% csrf_token %}
+                                                    {% if st.issues.all.count > 0 %}
+                                                    <div style="text-align: center; margin-bottom: 10px;">All items with this value will be changed to</div>
+                                                    <select name="fallback_id" required style="width: 100%; padding: 8px; margin-bottom: 30px; border: 1px solid #ccc; border-radius: 4px; font-size: 14px;">
+                                                        {% for fallback in severities %}
+                                                        {% if fallback.id != st.id %}
+                                                        <option value="{{ fallback.id }}">{{ fallback.name }}</option>
+                                                        {% endif %}
+                                                        {% endfor %}
+                                                    </select>
+                                                    {% else %}
+                                                    <div style="text-align: center; margin-bottom: 30px;">There are no items associated with this value. Do you want to delete it?</div>
+                                                    {% endif %}
+
+                                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                                        <label for="delete-modal-{{ st.id }}" style="color: #008aa8; cursor: pointer; font-weight: 600; font-size: 14px;">Cancel</label>
+                                                        <button type="submit" class="modal-btn-delete">
+                                                            <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" stroke="none" style="vertical-align: middle; margin-right: 4px;"><path d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg> DELETE
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            {% empty %}
+                                <div class="settings-empty">No severities configured yet.</div>
+                            {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

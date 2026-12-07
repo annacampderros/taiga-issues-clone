@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Acceso Denegado</title>
+    <style>
+        body {
+            font-family: Ubuntu-Regular, Arial, Helvetica, sans-serif;
+            text-align: center;
+            padding-top: 50px;
+            background-color: #f1f5f9;
+        }
+
+        .error-box {
+            background: white;
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            display: inline-block;
+        }
+
+        h1 { color: #ef4444; }
+        a {
+            color: #008aa8;
+            text-decoration: none;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+<div class="error-box">
+    <h1>Error 403 - Access denied</h1>
+    <p>{{ exception }}</p>
+    <br>
+    <a href="{% url 'issues_list' %}">Return to Issues</a>
+</div>
+</body>
+</html>

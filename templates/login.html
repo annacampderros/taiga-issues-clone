@@ -1,0 +1,129 @@
+{% load static %}
+{% load socialaccount %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Taiga Issue Tracker</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;600&display=swap');
+
+        :root {
+            --taiga-green: #25A28C;
+            --taiga-dark: #4b5563;
+            --text-color: #2c3e50;
+        }
+
+        body {
+            font-family: 'Open Sans', 'Segoe UI', Tahoma, sans-serif;
+            background-color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            color: var(--text-color);
+        }
+
+        .login-container {
+            width: 100%;
+            max-width: 420px;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .logo-placeholder svg {
+            width: 100px;
+            height: 100px;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            font-weight: 400;
+            font-size: 36px;
+            margin: 0;
+            color: #333;
+        }
+
+        .slogan {
+            font-size: 20px;
+            color: #444;
+            margin-top: 10px;
+            margin-bottom: 50px;
+            text-transform: uppercase;
+            font-weight: 300;
+            letter-spacing: 0.5px;
+        }
+
+        .social-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #464e60;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 15px;
+            width: 100%;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 15px;
+            text-decoration: none;
+            text-transform: uppercase;
+            transition: background-color 0.2s;
+            box-sizing: border-box;
+            margin-bottom: 15px;
+        }
+
+        .social-btn:hover {
+            background-color: #373f50;
+        }
+
+        .social-icon {
+            width: 22px;
+            height: 22px;
+            margin-right: 15px;
+            background-color: white;
+            border-radius: 2px;
+            padding: 2px;
+        }
+
+        .links {
+            margin-top: 50px;
+            font-size: 15px;
+            color: #666;
+        }
+
+        .links a {
+            color: #333;
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="login-container">
+        <div class="logo-placeholder">
+            <svg width="100" height="100" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M50 20 L60 40 L80 40 L65 55 L75 80 L50 65 L25 80 L35 55 L20 40 L40 40 Z" fill="#A8D695" opacity="0.6"/>
+                <path d="M50 40 L55 50 L65 50 L58 58 L62 70 L50 62 L38 70 L42 58 L35 50 L45 50 Z" fill="#4E5D6C"/>
+            </svg>
+        </div>
+
+        <h1>Taiga</h1>
+        <p class="slogan">LOVE YOUR PROJECT</p>
+
+        <a href="{% provider_login_url 'google' %}" class="social-btn">
+            <img src="{% static 'images/logoGoogle.png' %}" alt="Google Logo" class="social-icon">
+            Sign in with Google
+        </a>
+
+        <div class="links">
+            Not registered yet? Simply sign in with Google to create your account automatically.
+        </div>
+    </div>
+
+</body>
+</html>

@@ -1,0 +1,215 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>Profile - {{ user.username }}</title>
+
+    <style>
+        .content-layout {
+            display: flex;
+            padding: 40px;
+            margin-left: 232px;
+            gap: 60px;
+        }
+        .left-sidebar-profile {
+            width: 200px;
+            flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            height: 100%;
+            margin-right: 20px;
+        }
+
+        .content-layout {
+            padding: 32px 0px;
+            overflow-y: auto;
+            margin: 16px 0 16px 232px;
+        }
+
+        .profile-username {
+            color: #008aa8; /* El blau turquesa de Taiga */
+            font-size: 24px;
+            font-weight: 600;
+            margin-top: 20px;
+            display: block;
+        }
+
+        .topbar-avatar-profile {
+            width: 200px;
+            height: 200px;
+            background-color: #2e3440;
+            color: #ffffff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 150px;
+            font-weight: 700;
+            text-transform: uppercase;
+            border-radius: 4px;
+        }
+
+        .profile-bio {
+            margin: 15px 0;
+            font-size: 14px;
+            color: #666;
+            line-height: 1.5;
+            text-align: left;
+        }
+
+        .btn-edit-bio {
+            display: inline-block;
+            background-color: #00fbff21; /* Turquesa suau de fons */
+            color: #008aa8;
+            border: 2px solid #008aa8;
+            padding: 8px 20px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+            width: 100%;
+            box-sizing: border-box;
+        }
+
+        .btn-edit-bio:hover {
+            background-color: #008aa8;
+            color: white;
+        }
+
+        .profile-tabs {
+            display: flex;
+            border-bottom: 1px solid var(--text-muted);
+            margin-bottom: 20px;
+        }
+
+        .tab-link {
+            padding: 15px 25px;
+            text-decoration: none;
+            color: var(--text-muted);
+            font-size: 15px;
+            border-bottom: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .tab-link:hover {
+            color: var(--primary-color);
+            background-color: #f9f9f9;
+        }
+
+        .tab-link.active {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--primary-color);
+            font-weight: 500;
+        }
+        .profile-content {
+            flex-grow: 1;
+        }
+
+        .sidebar-api-key-container {
+            margin-top: 20px;
+            margin-bottom: 20px;
+            padding: 15px 10px;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+            border-top: 1px solid #e0e0e0;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .api-key-label {
+            font-weight: bold;
+            font-size: 0.85rem;
+            color: #000000;
+            display: block;
+            text-transform: uppercase;
+            margin-bottom: 5px;
+        }
+
+        .api-key-value {
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #000000;
+            word-break: break-all;
+            overflow-wrap: break-word;
+            white-space: normal;
+            display: block;
+            line-height: 1.2;
+        }
+    </style>
+</head>
+<body>
+
+
+<main class="main-wrapper">
+    {% include 'topbar.html' %}
+
+    <div class="content-layout">
+        <div class="left-sidebar-profile">
+            <div class="sidebar-nav">
+                <div class="topbar-avatar-profile">
+                    {% if profile_user.profile.avatar %}
+                        <img src="{{ profile_user.profile.avatar.url }}" style="width:100%; height:100%; object-fit:cover;">
+                    {% else %}
+                        {{ profile_user.username|first|upper }}
+                    {% endif %}
+                </div>
+
+                <span class="profile-username">@{{ profile_user.username }}</span>
+
+                <div class="sidebar-api-key-container">
+                    <span class="api-key-label">API-KEY:</span>
+                    <span class="api-key-value">{{ user.profile.api_key }}</span>
+                </div>
+
+                <div class="profile-bio">
+                    {% if profile_user.profile.bio %}
+                    {{ profile_user.profile.bio }}
+                    {% else %}
+                    <span style="color: #ccc; font-style: italic;">No bio available.</span>
+                    {% endif %}
+                </div>
+
+                {% if request.user == profile_user %}
+                <a href="{% url 'edit_profile' %}" class="btn-edit-bio">EDIT BIO</a>
+                {% endif %}
+
+            </div>
+        </div>
+
+        <div class="profile-content">
+            {% with current_url=request.resolver_match.url_name %}
+            <nav class="profile-tabs">
+                <a href="{% url 'profile_page' profile_user.username %}"
+                   class="tab-link {% if current_url == 'profile_page' %}active{% endif %}">
+                    <span class="icon">≡</span>Open Assigned Issues
+                </a>
+
+                {% if request.user == profile_user %}
+                <a href="{% url 'watched_issues' profile_user.username %}"
+                   class="tab-link {% if current_url == 'watched_issues' %}active{% endif %}">
+                    <span class="icon">👁</span> Watched Issues
+                </a>
+                {% endif %}
+
+                <a href="{% url 'comments' profile_user.username %}"
+                   class="tab-link {% if current_url == 'comments' %}active{% endif %}">
+                    <span class="icon">💬</span>Comments
+                </a>
+            </nav>
+
+            {% endwith %}
+
+            {% block profile_content %}
+            {% endblock %}
+        </div>
+    </div>
+</main>
+</body>
+</html>

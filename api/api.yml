@@ -1,0 +1,1341 @@
+openapi: 3.0.2
+info:
+  version: 1.0.0
+  title: Issues
+  description: "This is the Open API documentation for the REST API of our beloved application **Issues**. A webapp version is available at <https://taiga-replica-asw.onrender.com/>.<br>All operations require authentication using an API Key via header **X-API-KEY**."
+servers:
+  - url: 'https://taiga-replica-asw.onrender.com/api'
+paths:
+  /issues/:
+    get:
+      tags: [ issues ]
+      summary: Get all issues (with search and filters)
+      description: Retorna el llistat d'issues. Permet cercar per text en el títol i filtrar per múltiples camps. Per als filtres d'estat, tipus, severitat, etc., es pot filtrar per inclusió (inc_) o exclusió (exc_).
+      parameters:
+        - name: titol
+          in: query
+          required: false
+          schema:
+            type: string
+        - name: order
+          in: query
+          required: false
+          schema:
+            type: string
+            default: "-id"
+        - name: inc_status
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: exc_status
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: inc_priority
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: exc_priority
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: string
+        - name: inc_assignee
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+        - name: exc_assignee
+          in: query
+          required: false
+          explode: true
+          schema:
+            type: array
+            items:
+              type: integer
+      responses:
+        200:
+          description: List of issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Issue'
+
+    post:
+      tags: [ issues ]
+      summary: Create a new issue
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueInput'
+      responses:
+        201:
+          description: Issue created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+
+        400:
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+  /issues/{id}/:
+    get:
+      tags: [ issues ]
+      summary: Get issue by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Issue found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+
+        404:
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+    put:
+      tags: [ issues ]
+      summary: Update an issue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueInput'
+      responses:
+        200:
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Issue'
+
+        403:
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+        404:
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+    delete:
+      tags: [ issues ]
+      summary: Delete an issue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        204:
+          description: Deleted
+
+        403:
+          description: Forbidden
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+        404:
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+  /issues/{id}/watch/:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    post:
+      tags: [ issues ]
+      summary: Seguir issue
+      description: Afegeix l'usuari actual a la llista de seguidors.
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: Ara segueixes aquesta issue.
+    delete:
+      tags: [ issues ]
+      summary: Deixar de seguir issue
+      description: Elimina l'usuari actual de la llista de seguidors.
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: Has deixat de seguir aquesta issue.
+
+  /issues/{id}/deadline/:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: integer
+    patch:
+      tags: [ issues ]
+      summary: Modificar deadline
+      description: Actualitza la data límit. Validació per creador o assignat.
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                deadline:
+                  type: string
+                  format: date
+                  example: "07-08-2026"
+      responses:
+        200:
+          description: Deadline actualitzat correctament.
+        400:
+          description: Dada o format no vàlid.
+        403:
+          description: Permís denegat. No ets el creador ni l'assignat.
+
+  /issues/{id}/activities/:
+    get:
+      tags: [ issues ]
+      summary: Obtenir llista d'activitats d'una issue
+      description: Retorna l'historial de canvis de la Issue ordenat cronològicament (CA1). Cada activitat inclou l'usuari, l'acció i la marca de temps (CA2).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: Obtenir llista d'activitats correctament.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Activity'
+        404:
+          description: Issue not found
+
+  /attachments/:
+    post:
+      tags: [ attachments ]
+      summary: Puja un fitxer adjunt (Multipart)
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                issue:
+                  type: integer
+                  description: ID de la issue
+                file:
+                  type: string
+                  format: binary
+      responses:
+        201:
+          description: Fitxer pujat correctament
+
+  /issues/{id}/attachments/:
+    get:
+      tags: [ attachments ]
+      summary: Llista els fitxers adjunts d'una issue
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID de la issue per obtenir els seus fitxers
+          schema:
+            type: integer
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: Llistat d'attachments obtingut
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Attachment'
+
+  /attachments/{id}/:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        description: ID del fitxer adjunt a eliminar
+        schema:
+          type: integer
+    delete:
+      tags: [ attachments ]
+      summary: Elimina un fitxer adjunt
+      description: Elimina el fitxer físic i el seu registre a la base de dades. Això només ho pot fer el creador de la issue o l'assignat.
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        204:
+          description: Fitxer eliminat amb èxit
+        403:
+          description: No tens permisos per eliminar aquest fitxer
+        404:
+          description: No s'ha trobat cap fitxer amb aquest ID
+
+  /issues/{id}/comments/:
+    get:
+      tags: [ comments ]
+      summary: Get all comments for a specific issue
+      parameters:
+        - name: issue id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        200:
+          description: List of comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+        404:
+          description: Issue not found
+
+  /comments/:
+    post:
+      tags: [ comments ]
+      summary: Create a new comment
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CommentInput'
+      responses:
+        201:
+          description: Comment created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+
+        400:
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+  /comments/all/:
+    get:
+      tags: [ comments ]
+      summary: (Debug) Get ALL comments in the entire database
+      responses:
+        200:
+          description: A list of all comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+
+  /comments/{id}/:
+    patch:
+      tags: [ comments ]
+      summary: Edit an existing comment
+      description: Updates the body of a comment. Only the author of the comment can perform this action.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the comment
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                body:
+                  type: string
+                  example: "Aquest text ha estat modificat des de Swagger."
+      responses:
+        200:
+          description: Comment successfully updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Comment'
+        400:
+          description: Bad request
+        403:
+          description: Forbidden (You can only modify your own comments)
+        404:
+          description: Comment not found
+
+    delete:
+      tags: [ comments ]
+      summary: Delete a comment
+      description: Removes a comment from an issue. Only the author of the comment can perform this action.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the comment to delete
+          schema:
+            type: integer
+      responses:
+        204:
+          description: Comment deleted successfully
+        403:
+          description: Forbidden (You can only delete your own comments)
+        404:
+          description: Comment not found
+
+  /me/:
+    get:
+      tags: [ profile ]
+      summary: Get current user profile
+      responses:
+        200:
+          description: Profile data
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+
+    put:
+      tags: [ profile ]
+      summary: Update profile
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ProfileInput'
+      responses:
+        200:
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Profile'
+
+        400:
+          description: Bad request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+
+  /users/{id}/:
+    get:
+      tags:
+        - users
+      summary: Get user profile by ID
+      description: Returns the public profile information of a user.
+      operationId: getUserProfileById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: ID of the user
+          schema:
+            type: integer
+            format: int64
+      responses:
+        200:
+          description: User profile retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        404:
+          description: User not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResult'
+              examples:
+                errorExample:
+                  value:
+                    message: "User not found"
+
+  /issues/bulk/:
+    post:
+      tags: [ issues ]
+      summary: Bulk create issues
+      description: Create multiple issues using only the title.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              items:
+                $ref: '#/components/schemas/BulkIssueInput'
+      responses:
+        201:
+          description: All issues created successfully
+
+        207:
+          description: Partial success
+
+        400:
+          description: Invalid input
+
+  /dashboard/assigned/:
+    get:
+      tags: [ dashboard ]
+      summary: Get issues assigned to me
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: List of assigned issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Issue'
+
+  /dashboard/watched/:
+    get:
+      tags: [ dashboard ]
+      summary: Get issues I am watching
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: List of watched issues
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Issue'
+
+  /comments/my_comments/:
+    get:
+      tags: [ comments ]
+      summary: Get my comments
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        200:
+          description: List of user's comments
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Comment'
+
+  /settings/statuses/:
+    get:
+      tags: [ settings ]
+      summary: Llista tots els statuses
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Llista de statuses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IssueStatus'
+    post:
+      tags: [ settings ]
+      summary: Crear un nou status
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueStatusInput'
+      responses:
+        '201':
+          description: Status creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueStatus'
+
+  /settings/statuses/{id}/:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [ settings ]
+      summary: Obtenir un status per id
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Status trobat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueStatus'
+        '404':
+          description: Not found
+    put:
+      tags: [ settings ]
+      summary: Actualitzar status
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueStatusInput'
+      responses:
+        '200':
+          description: Actualitzat
+    delete:
+      tags: [ settings ]
+      summary: Esborrar status
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '204':
+          description: Esborrat
+
+  /settings/types/:
+    get:
+      tags: [ settings ]
+      summary: Llista tots els types
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Llista de types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IssueType'
+    post:
+      tags: [ settings ]
+      summary: Crear un nou type
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueTypeInput'
+      responses:
+        '201':
+          description: Type creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueType'
+
+  /settings/types/{id}/:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [ settings ]
+      summary: Obtenir un type per id
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Type trobat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueType'
+    put:
+      tags: [ settings ]
+      summary: Actualitzar type
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueTypeInput'
+      responses:
+        '200':
+          description: Actualitzat
+    delete:
+      tags: [ settings ]
+      summary: Esborrar type
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '204':
+          description: Esborrat
+
+  /settings/priorities/:
+    get:
+      tags: [ settings ]
+      summary: Llista totes les priorities
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Llista de priorities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IssuePriority'
+    post:
+      tags: [ settings ]
+      summary: Crear una nova priority
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssuePriorityInput'
+      responses:
+        '201':
+          description: Priority creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuePriority'
+
+  /settings/priorities/{id}/:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [ settings ]
+      summary: Obtenir una priority per id
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Priority trobada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssuePriority'
+    put:
+      tags: [ settings ]
+      summary: Actualitzar priority
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssuePriorityInput'
+      responses:
+        '200':
+          description: Actualitzat
+    delete:
+      tags: [ settings ]
+      summary: Esborrar priority
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '204':
+          description: Esborrat
+
+  /settings/severities/:
+    get:
+      tags: [ settings ]
+      summary: Llista totes les severities
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Llista de severities
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/IssueSeverity'
+    post:
+      tags: [ settings ]
+      summary: Crear una nova severity
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueSeverityInput'
+      responses:
+        '201':
+          description: Severity creada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueSeverity'
+
+  /settings/severities/{id}/:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [ settings ]
+      summary: Obtenir una severity per id
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Severity trobada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IssueSeverity'
+    put:
+      tags: [ settings ]
+      summary: Actualitzar severity
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueSeverityInput'
+      responses:
+        '200':
+          description: Actualitzat
+    delete:
+      tags: [ settings ]
+      summary: Esborrar severity
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '204':
+          description: Esborrat
+
+  /settings/tags/:
+    get:
+      tags: [ settings ]
+      summary: Llista tots els tags
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Llista de tags
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tag'
+    post:
+      tags: [ settings ]
+      summary: Crear un nou tag
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '201':
+          description: Tag creat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+
+  /settings/tags/{id}/:
+    parameters:
+      - in: path
+        name: id
+        required: true
+        schema:
+          type: integer
+    get:
+      tags: [ settings ]
+      summary: Obtenir un tag per id
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '200':
+          description: Tag trobat
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+    put:
+      tags: [ settings ]
+      summary: Actualitzar tag
+      security:
+        - ApiKeyAuth: [ ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TagInput'
+      responses:
+        '200':
+          description: Actualitzat
+    delete:
+      tags: [ settings ]
+      summary: Esborrar tag
+      security:
+        - ApiKeyAuth: [ ]
+      responses:
+        '204':
+          description: Esborrat
+
+components:
+
+  schemas:
+
+    Issue:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: "Bug App"
+        description:
+          type: string
+        created_by:
+          type: string
+          example: "practica"
+        assignee:
+          type: integer
+          nullable: true
+        status:
+          type: integer
+        priority:
+          type: integer
+        severity:
+          type: integer
+        type:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: integer
+        deadline:
+          type: string
+          format: date
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    Attachment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        issue:
+          type: integer
+          description: ID de la issue a la qual pertany
+          example: 97
+        file:
+          type: string
+          format: url
+          example: "https://taiga-replica-asw.onrender.com/media/attachments/fitxer.png"
+        uploaded_by:
+          type: string
+          example: "nom_usuari"
+        uploaded_at:
+          type: string
+          format: date-time
+          example: "2026-05-21T18:00:00Z"
+
+    Comment:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        issue:
+          type: integer
+          example: 42
+        author:
+          type: string
+          example: "string"
+        body:
+          type: string
+          example: "Aquest és un comentari de prova."
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        is_edited:
+          type: boolean
+          example: false
+
+    CommentInput:
+      type: object
+      required:
+        - issue
+        - body
+      properties:
+        issue:
+          type: integer
+          description: ID de la Issue
+          example: 42
+        body:
+          type: string
+          example: "Text del nou comentari."
+
+    IssueInput:
+      type: object
+      required:
+        - title
+        - description
+      properties:
+        title:
+          type: string
+        description:
+          type: string
+        assignee:
+          type: integer
+        status:
+          type: integer
+        priority:
+          type: integer
+        severity:
+          type: integer
+        type:
+          type: integer
+        tags:
+          type: array
+          items:
+            type: integer
+        deadline:
+          type: string
+          format: date
+
+    Activity:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        issue_id:
+          type: integer
+          example: 42
+        user:
+          type: string
+          example: "practica"
+        type:
+          type: string
+          example: "status_change"
+          description: "Tipus d'activitat: canvi d'estat, comentari, etc."
+        description:
+          type: string
+          example: "Status changed from New to In Progress"
+        created_at:
+          type: string
+          format: date-time
+
+    Profile:
+      type: object
+      properties:
+        bio:
+          type: string
+
+        avatar:
+          type: string
+          nullable: true
+          example: "https://example.com/avatar.png"
+
+    ProfileInput:
+      type: object
+      properties:
+        bio:
+          type: string
+
+        avatar:
+          type: string
+          format: binary
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        username:
+          type: string
+          example: "practica"
+        bio:
+          type: string
+          example: "Backend developer"
+        avatar:
+          type: string
+          format: url
+          nullable: true
+          example: "https://example.com/avatar.png"
+
+    BulkIssueInput:
+      type: object
+      required:
+        - title
+      properties:
+        title:
+          type: string
+          example: "Bulk insert"
+
+    ErrorResult:
+      type: object
+      properties:
+        message:
+          type: string
+          example: "Resource not found"
+
+    IssueStatus:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+          description: Slug/identificador únic (si no es passa, el servidor el genera automàticament a la creació)
+        name:
+          type: string
+        color:
+          type: string
+          example: "#999999"
+        order:
+          type: integer
+          example: 0
+        is_default:
+          type: boolean
+          example: false
+        is_closed:
+          type: boolean
+          example: false
+
+    IssueStatusInput:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        order:
+          type: integer
+        is_default:
+          type: boolean
+        is_closed:
+          type: boolean
+
+    IssueType:
+      type: object
+      properties:
+        id: { type: integer }
+        key: { type: string }
+        name: { type: string }
+        color: { type: string }
+        order: { type: integer }
+        is_default: { type: boolean }
+
+    IssueTypeInput:
+      type: object
+      properties:
+        key: { type: string }
+        name: { type: string }
+        color: { type: string }
+        order: { type: integer }
+        is_default: { type: boolean }
+
+    Tag:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        color: { type: string }
+
+    TagInput:
+      type: object
+      properties:
+        name: { type: string }
+        color: { type: string }
+
+    IssuePriority:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+          description: Slug/identificador únic (si no es passa, el servidor el genera automàticament a la creació)
+        name:
+          type: string
+        color:
+          type: string
+          example: "#999999"
+        order:
+          type: integer
+          example: 0
+        is_default:
+          type: boolean
+          example: false
+
+    IssuePriorityInput:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        order:
+          type: integer
+        is_default:
+          type: boolean
+
+    IssueSeverity:
+      type: object
+      properties:
+        id:
+          type: integer
+        key:
+          type: string
+          description: Slug/identificador únic (si no es passa, el servidor el genera automàticament a la creació)
+        name:
+          type: string
+        color:
+          type: string
+          example: "#999999"
+        order:
+          type: integer
+          example: 0
+        is_default:
+          type: boolean
+          example: false
+
+    IssueSeverityInput:
+      type: object
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        color:
+          type: string
+        order:
+          type: integer
+        is_default:
+          type: boolean
+
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      name: X-API-KEY
+      in: header
+
+security:
+  - ApiKeyAuth: [ ]

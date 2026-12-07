@@ -1,0 +1,531 @@
+{% extends 'profile.html' %}
+{% load static %}
+{% load tz %}
+<main class="main-wrapper">
+    {% include 'topbar.html' %}
+    <div class="content-layout">
+        {% block profile_content %}
+        <style>
+            .comments-panel {
+                padding: 16px;
+            }
+
+            .comments-header {
+                padding: 0;
+                margin-bottom: 12px;
+                align-items: flex-end;
+                justify-content: space-between;
+                border-bottom: 1px solid var(--color-gray400);
+                background-color: #f5f5f8;
+            }
+
+            .comments-tabs {
+                display: flex;
+                align-items: flex-end;
+                gap: 0;
+            }
+
+            .comments-header .panel-header-names {
+                padding: 0 16px 12px;
+                border-bottom: 3px solid transparent;
+                color: #4c566a;
+                font-size: 14px;
+                font-weight: 600;
+                transition: color 0.15s ease, border-color 0.15s ease;
+            }
+
+            .comments-header .panel-header-names:hover {
+                color: #25A28C;
+            }
+
+            .comments-header .panel-header-names-chosen {
+                color: #2e3440;
+                border-bottom-color: #2e3440;
+            }
+
+            .comments-header .panel-header-names-chosen:hover {
+                color: #2e3440;
+            }
+
+            .comments-order-form {
+                margin: 0;
+                height: 100%;
+                display: flex;
+                align-items: flex-end;
+                justify-content: flex-end;
+            }
+
+            .comments-list {
+                display: flex;
+                flex-direction: column;
+                gap: 0;
+                margin-bottom: 16px;
+            }
+
+            .comment-item {
+                display: flex;
+                gap: 12px;
+                padding: 14px 0;
+                border-bottom: 1px solid #e3e7ef;
+            }
+
+            .comment-avatar {
+                width: 44px;
+                height: 44px;
+                border-radius: 4px;
+                background: #d6b0df;
+                color: #ffffff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 18px;
+                font-weight: 700;
+                flex-shrink: 0;
+                text-transform: uppercase;
+            }
+
+            .comment-content {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .comment-topline {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                min-height: 24px;
+                margin-bottom: 8px;
+                gap: 8px;
+            }
+
+            .comment-meta {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                font-size: 12px;
+                min-height: 24px;
+            }
+
+            .comment-author {
+                color: var(--primary-color);
+                text-decoration: none;
+                font-weight: 600;
+            }
+
+            .comment-author:hover {
+                text-decoration: underline;
+            }
+
+            .comment-date,
+            .comment-edited {
+                color: var(--text-muted);
+                font-size: 13px;
+            }
+
+            .comment-edited {
+                font-style: italic;
+            }
+
+            .comment-text {
+                font-size: 14px;
+                line-height: 1.55;
+                color: #2e3440;
+            }
+
+            .comments-empty {
+                padding: 14px 0;
+                color: var(--text-muted);
+                font-style: italic;
+                font-size: 14px;
+            }
+
+            .comment-compose {
+                display: flex;
+                flex-direction: column;
+                gap: 10px;
+                margin-top: 10px;
+            }
+
+            .comment-compose-top {
+                margin-top: 0;
+                margin-bottom: 14px;
+            }
+
+            .comment-textarea {
+                width: 100%;
+                min-height: 110px;
+                padding: 12px 14px;
+                border: 1px solid var(--color-gray400);
+                border-radius: 4px;
+                font: inherit;
+                font-size: 14px;
+                color: black;
+                background: white;
+                resize: vertical;
+                outline: none;
+            }
+
+            .comment-textarea:focus {
+                border-color: var(--primary-color);
+            }
+
+            .comment-save {
+                align-self: flex-end;
+                border: none;
+                border-radius: 4px;
+                background-color: var(--other-blue);
+                color: var(--sidebar-active);
+                padding: .45rem 1rem;
+                font-size: 14px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: all .2s linear;
+            }
+
+            .comment-save:hover {
+                background-color: var(--primary-color);
+                color: white;
+            }
+
+            .comments-order-btn {
+                display: inline-flex;
+                align-items: center;
+                font-size: 13px;
+                background: none;
+                border: none;
+                color: #2e3440;
+                cursor: pointer;
+                padding: 0 0 12px;
+                font-weight: 500;
+                line-height: 1;
+                transition: color 0.2s;
+                white-space: nowrap;
+            }
+
+            .comments-order-btn:hover {
+                color: var(--primary-color);
+            }
+
+            .comments-list {
+                padding: 12px 0;
+                min-height: 0;
+            }
+
+            .comment-item {
+                display: flex;
+                gap: 12px;
+                padding: 12px 16px;
+                border-bottom: 1px solid #efefef;
+                position: relative;
+                transition: background-color 0.15s;
+            }
+
+            .comment-item:hover {
+                background-color: #f9f9fc;
+            }
+
+            .comment-avatar {
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                background-color: var(--primary-color);
+                color: white;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-size: 14px;
+                font-weight: 600;
+                flex-shrink: 0;
+            }
+
+            .comment-content {
+                flex: 1;
+                min-width: 0;
+            }
+
+            .comment-topline {
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+                margin-bottom: 8px;
+                gap: 8px;
+            }
+
+            .comment-meta {
+                display: flex;
+                gap: 8px;
+                align-items: center;
+                flex-wrap: wrap;
+                font-size: 12px;
+            }
+
+            .comment-author {
+                font-weight: 600;
+                color: #2e3440;
+                text-decoration: none;
+                cursor: pointer;
+            }
+
+            .comment-author:hover {
+                text-decoration: underline;
+            }
+
+            .comment-date {
+                color: #4c566a;
+            }
+
+            .comment-edited {
+                color: #999;
+                font-size: 11px;
+                font-style: italic;
+            }
+
+            .comment-actions {
+                display: flex;
+                gap: 6px;
+                flex-shrink: 0;
+                min-width: 52px;
+                justify-content: flex-end;
+                align-items: center;
+                opacity: 0;
+                visibility: hidden;
+                pointer-events: none;
+                transition: opacity 0.15s ease, visibility 0.15s ease;
+            }
+
+            .comment-item:hover .comment-actions {
+                opacity: 1;
+                visibility: visible;
+                pointer-events: auto;
+            }
+
+            .comment-edit-btn,
+            .comment-delete-btn {
+                background: none;
+                border: none;
+                cursor: pointer;
+                font-size: 14px;
+                padding: 2px 6px;
+                border-radius: 3px;
+                transition: background-color 0.2s, transform 0.15s;
+            }
+
+            .comment-edit-btn {
+                color: #434456;
+            }
+
+            .comment-edit-btn:hover {
+                background-color: #e8f0f8;
+                color: var(--primary-color);
+            }
+
+            .comment-delete-btn {
+                color: #e44057;
+            }
+
+            .comment-delete-btn:hover {
+                background-color: #ffe8ea;
+            }
+
+            .comment-text {
+                color: #2e3440;
+                font-size: 14px;
+                line-height: 1.5;
+                word-wrap: break-word;
+            }
+
+            .comment-edit-mode {
+                margin-top: 8px;
+            }
+
+            .comment-edit-textarea {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid var(--color-gray400);
+                border-radius: 4px;
+                font-family: inherit;
+                font-size: 14px;
+                resize: vertical;
+                min-height: 80px;
+                box-sizing: border-box;
+            }
+
+            .comment-edit-buttons {
+                display: flex;
+                gap: 8px;
+                margin-top: 8px;
+            }
+
+            .comment-save,
+            .comment-cancel {
+                padding: 8px 16px;
+                border: none;
+                border-radius: 4px;
+                font-size: 13px;
+                font-weight: 600;
+                cursor: pointer;
+                transition: opacity 0.2s;
+            }
+
+            .comment-save {
+                background-color: var(--other-blue);
+                color: var(--sidebar-active);
+            }
+
+            .comment-save:hover {
+                background-color: var(--primary-color);
+                color: white;
+                opacity: 1;
+            }
+
+            .comment-cancel {
+                background-color: #d8dee9;
+                color: #2e3440;
+            }
+
+            .comment-cancel:hover {
+                opacity: 0.8;
+            }
+
+            .comment-compose {
+                padding: 12px 16px;
+                border-top: 1px solid var(--color-gray400);
+                background-color: #fff;
+                display: flex;
+                flex-direction: column;
+                gap: 8px;
+            }
+
+            .comment-textarea {
+                width: 100%;
+                padding: 10px;
+                border: 1px solid var(--color-gray400);
+                border-radius: 4px;
+                font-family: inherit;
+                font-size: 14px;
+                resize: vertical;
+                min-height: 60px;
+                box-sizing: border-box;
+            }
+
+            .comment-textarea:focus {
+                outline: none;
+                border-color: var(--primary-color);
+                box-shadow: 0 0 0 2px rgba(0, 138, 168, 0.1);
+            }
+        </style>
+        <div style="padding: 16px;">
+            <div class="comments-panel">
+                <div class="panel-header-com comments-header">
+                    <div class="comments-tabs">
+                                <span class="panel-header-names panel-header-names-chosen">
+                                    {{ comments|length }} Comments
+                                </span>
+                    </div>
+
+                    <form method="POST" class="comments-order-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="toggle_comments_order">
+                        {% if request.session.comments_order == 'recent' or not request.session.comments_order %}
+                        <button type="submit" class="comments-order-btn">Recent first ˄</button>
+                        {% else %}
+                        <button type="submit" class="comments-order-btn">Older first ˅</button>
+                        {% endif %}
+                    </form>
+                </div>
+
+                <div class="comments-list">
+                    {% for comment in comments %}
+                    <article id="comment-{{ comment.id }}" class="comment-item">
+                        <input type="checkbox" id="toggle-edit-{{ comment.id }}" class="edit-toggle-checkbox" style="display: none;">
+                        <div class="comment-avatar" style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background-color: #008aa8; color: white; flex-shrink: 0;">
+                            {% if comment.author.profile and comment.author.profile.avatar %}
+                            <img src="{{ comment.author.profile.avatar.url }}"
+                                 alt="{{ comment.author.username }}"
+                                 style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                            {% else %}
+                                <span style="font-size: 14px; font-weight: 600; text-transform: uppercase;">
+                                {{ comment.author.username|first }}
+                                </span>
+                            {% endif %}
+                        </div>
+
+                        <div class="comment-content">
+                            <div class="comment-topline">
+                                <div class="comment-meta">
+                                    <a href="{% url 'profile_page' comment.author.username %}" class="comment-author">{{ comment.author.username }}</a>
+                                    <span class="comment-date">{{ comment.created_at|localtime|date:"d M Y H:i" }}</span>
+
+                                    {% if comment.is_edited %}
+                                    <span class="comment-edited">
+                                               Edited {{ comment.updated_at|localtime|date:"d M Y H:i" }}
+                                            </span>
+                                    {% endif %}
+                                </div>
+
+                                {% if request.user.id == comment.author.id %}
+                                <div class="comment-actions">
+                                    <form method="POST" class="comment-action-form" data-comment-id="{{ comment.id }}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="action" value="edit_comment">
+                                        <input type="hidden" name="comment_id" value="{{ comment.id }}">
+                                        <label for="toggle-edit-{{ comment.id }}" class="comment-edit-btn" style="cursor: pointer; display: inline-block;">
+                                            ✎
+                                        </label>
+                                    </form>
+                                    <form method="POST" action="{% url 'comment_delete' comment.issue.id comment.id %}" style="display: inline;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="comment-delete-btn">
+                                            🗑
+                                        </button>
+                                    </form>
+                                </div>
+                                {% endif %}
+                            </div>
+
+                            <div class="comment-text" id="comment-body-{{ comment.id }}">
+                                {{ comment.body|linebreaksbr }}
+                            </div>
+
+                            {% if request.user.id == comment.author.id %}
+                            <div id="edit-mode-{{ comment.id }}" class="comment-edit-mode">
+                                <form method="POST" action="{% url 'comment_edit' comment.issue.id comment.id %}">
+                                    {% csrf_token %}
+                                    <textarea
+                                            name="body"
+                                            class="comment-edit-textarea"
+                                            required>{{ comment.body }}</textarea>
+                                    <div class="comment-edit-buttons">
+                                        <button type="submit" class="comment-save">Save</button>
+                                        <label for="toggle-edit-{{ comment.id }}" class="comment-cancel" style="cursor: pointer;">
+                                            Cancel
+                                        </label>
+                                    </div>
+                                </form>
+                            </div>
+                            {% endif %}
+                        </div>
+                    </article>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <style>
+            .comment-edit-mode { display: none; }
+
+            .edit-toggle-checkbox:checked ~ .comment-content .comment-text {
+                display: none;
+            }
+
+            .edit-toggle-checkbox:checked ~ .comment-content .comment-edit-mode {
+                display: block;
+            }
+        </style>
+    </div>
+        {% endblock %}
+    </div>
+</main>
+</body>
+</html>

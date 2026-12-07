@@ -1,0 +1,899 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" xmlns:tp.id>
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>Taiga - New Issue</title>
+
+    <style>
+        body {
+            margin: 0;
+            padding: 70px 0;
+        }
+
+        .page-header {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px 40px;
+        }
+
+        .title { font-size: 1.7rem;font-weight: 400;text-align: center;}
+
+        form {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .form-wrapper {
+            display: flex;
+            margin-bottom: 1rem;
+            width: 700px;
+        }
+
+        .main-content {
+            flex: 1;
+            min-width: 0;
+            padding: 1rem;
+
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        fieldset {
+            border: none;
+            padding: 0;
+            margin-bottom: 20px;
+        }
+
+        .subject {
+            background: #fff;
+            border: 2px solid #d8dee9;
+            border-radius: 3px;
+            color: #4c566a;
+            margin: 0;
+            padding: .3rem 1rem .3rem .95rem;
+            width: 100%;
+            line-height: normal;
+        }
+
+        .tag-border{
+            background: #fff;
+            border: 2px solid #d8dee9;
+            border-radius: 3px;
+            color: #4c566a;
+            line-height: normal;
+        }
+
+        .btn-tag {
+            width: 80px;
+            background-color: #f9f9fb;
+            color: #008aa8;
+            padding: .5rem .5rem;
+            text-transform: none;
+            font-size: .875rem;
+            align-items: center;
+            line-height: initial;
+            text-align: center;
+            border:none;
+            border-radius: 4px;
+        }
+
+        .btn-tag:hover { background-color: #078FAB; color: white; }
+        .tag {
+            width: 100%;
+            align-content: center;
+            display: flex;
+            flex-wrap: wrap;
+        }
+
+        textarea.description {
+            background: #fff;
+            border: 2px solid #d8dee9;
+            border-radius: 3px;
+            color: #4c566a;
+            margin: 0;
+            padding: .3rem 1rem .3rem .95rem;
+            width: 100%;
+            overflow: auto;
+            min-height: 13rem;
+        }
+
+        .label-name {
+            text-transform: lowercase;
+            font-size: .7rem;
+            align-self: center;
+            color: #70728f;
+        }
+
+        .status-dropdown {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #fff;
+            padding: 10px 12px;
+            border-radius: 4px;
+            border: 1px solid #eee;
+            cursor: pointer;
+        }
+
+        .status-dropdown {
+            background-color: var(--status-new);
+            color: white;
+            border: none;
+        }
+
+        .icon-arrow {
+            width: 14px;
+            height: 14px;
+            fill: white;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .status-button {
+            border: none;
+            padding: 0;
+            margin-bottom: 10px;
+        }
+
+        .assigned-inline {
+            margin: 15px 0;
+        }
+
+        .user-list-single {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .user-list-avatar img {
+            width: 40px;
+            height: 40px;
+            border-radius: 3px;
+            background-color: #eee;
+        }
+
+        .user-list-name {
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .users-dropdown {
+            color: #008aa8;
+            text-decoration: none;
+        }
+
+        .read-only-text {
+            color: #70728f;
+            font-size: 0.9rem;
+        }
+
+        .self-assign {
+            color: #008aa8;
+            text-decoration: none;
+        }
+
+        .ticket-data-container {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .clickable {
+            background-color: #f8fafc;
+            padding: 8px 12px;
+            border-radius: 4px;
+            transition: background 0.2s;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-name {
+            font-size: 11px;
+            color: #94a3b8;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-bottom: 0px;
+        }
+
+        .level-data {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .level-color {
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+        }
+
+        .ticket-detail-settings {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-container {
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-big {
+            background: #83EEDE;
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #000;
+            cursor: pointer;
+            border: none;
+            width: 100%;
+        }
+        .btn-big:hover { background-color: #078FAB; color: white; }
+
+        .attachments-section {
+            margin-bottom: 0;
+            display: block;
+        }
+
+        .attachments-header {
+            align-items: center;
+            background: #eceff4;
+            display: flex;
+            justify-content: space-between;
+            min-height: 36px;
+        }
+
+        .attachments-drop {
+            border: 3px dashed #eceff4;
+            color: #70728f;
+            margin-top: .5rem;
+            padding: 1rem;
+            text-align: center;
+            transition: all .2s linear;
+        }
+        .attachments-title {
+            margin: 0 0 0 20px;
+            font-size: 16px;
+            font-weight: 400;
+            color: #4c566a;
+        }
+
+        .btn-icon {
+            background: #83EEDE;
+            border: none;
+            border-radius: 4px;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .btn-icon:hover { background-color: #078FAB; color: white; }
+
+        .btn-white {
+            background: #eceff4;
+            color: #008aa8;
+            border: none;
+            border-radius: 4px;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .btn-white:hover { background-color: #cbcdd0; color: 898b8d; }
+
+        .icon-small {
+            width: 16px;
+            height: 16px;
+            fill: currentColor;
+        }
+
+        .dropdown{
+            width:100%;
+            background:#fff;
+            border:2px solid #d8dee9;
+            border-radius:3px;
+            padding:.4rem .7rem;
+            font-size:.9rem;
+            color:#4c566a;
+            cursor:pointer;
+        }
+
+        .dropdown:focus{
+            outline:none;
+            border-color:#008aa8;
+        }
+        .dropdown-overlay{
+            position:absolute;
+            inset:0;
+            opacity:0;
+            cursor:pointer;
+        }
+
+        .dropdown-wrapper{
+            position:relative;
+        }
+        .taiga-select{
+            width:100%;
+            border:none;
+            background:#f8fafc;
+            padding:8px 12px;
+            border-radius:4px;
+            font-size:13px;
+            cursor:pointer;
+        }
+        .status-taiga-dropdown {
+            width: 100%;
+            background-color: #70728F;
+            color: white;
+            padding: 10px 12px;
+            border-radius: 4px;
+            border: none;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+
+        .hidden-radio {
+            display: none;
+        }
+
+        .avatar-display {
+            width: 40px;
+            height: 40px;
+            border-radius: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+        }
+
+        .default-avatar { background: #eee; color: #70728f; }
+        .me-avatar { background: #008aa8; color: white; display: none; }
+
+
+        .hidden-radio:checked + .default-avatar { display: none; }
+        .hidden-radio:checked ~ .me-avatar { display: flex; }
+
+        .btn-self-assign {
+            color: #008aa8;
+            cursor: pointer;
+            font-size: 0.9rem;
+        }
+
+        .hidden-radio:checked ~ .user-list-name .btn-self-assign {
+            font-weight: bold;
+            color: #4c566a;
+            text-decoration: none;
+        }
+
+        .assignee-select {
+            border: none;
+            background: transparent;
+            color: #008aa8;
+            font-size: 14px;
+            cursor: pointer;
+        }
+        .select-wrapper {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .select-wrapper::after {
+            font-size: 8px;
+            color: #008aa8;
+            margin-left: 5px;
+            pointer-events: none;
+        }
+
+        #toggle-modal-deadline:checked ~ #deadline-modal { display: flex !important; }
+        #toggle-modal-deadline-delete:checked ~ #deadline-delete-modal { display: flex !important; }
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.85);
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            display: none;
+        }
+        .modal-logic {
+            display: none;
+        }
+        .deadline-modal-box {
+        position: relative;
+        background: #ffffff;
+        border-radius: 6px;
+        width: min(100%, 620px);
+        padding: 34px 42px 42px;
+        text-align: left;
+        box-shadow: 0 12px 30px rgba(46, 52, 64, 0.12);
+    }
+
+    .deadline-modal-title {
+        font-size: 32px;
+        font-weight: 400;
+        line-height: 1.1;
+        text-align: center;
+        color: #2e3440;
+        margin-bottom: 28px;
+    }
+.deadline-close-btn {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        line-height: 1;
+        color: #4c566a;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .deadline-close-btn:hover {
+        color: #2e3440;
+    }
+
+    .deadline-quick-options {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 22px;
+    }
+
+    .deadline-quick-form {
+        margin: 0;
+    }
+
+    .deadline-quick-btn {
+        width: 100%;
+        border: 0;
+        background: #e8e8ee;
+        color: #70728f;
+        border-radius: 4px;
+        padding: 11px 10px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+    }
+
+    .deadline-quick-btn:hover {
+        background: #dde1ea;
+        color: #2e3440;
+    }
+
+    .deadline-quick-btn.active {
+        background: #dbe2ec;
+        color: #2e3440;
+    }
+
+    .deadline-current-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #2e3440;
+        margin-bottom: 8px;
+    }
+
+    .deadline-field {
+        width: 100%;
+        border: 1px solid #c8d0e0;
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 14px;
+        margin-bottom: 16px;
+        background: white;
+        color: #2e3440;
+    }
+
+    .deadline-reason-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #2e3440;
+        margin: 8px 0 8px;
+    }
+
+    .deadline-reason-field {
+        width: 100%;
+        min-height: 152px;
+        border: 1px solid #c8d0e0;
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.4;
+        resize: vertical;
+        color: #2e3440;
+        background: white;
+        outline: none;
+    }
+
+    .deadline-reason-field::placeholder {
+        color: #a0a7b8;
+    }
+
+    .deadline-save-btn {
+        background: #83EEDE;
+        padding: 8px 12px;
+        border-radius: 4px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #000;
+        cursor: pointer;
+        border: none;
+        width: 100%;
+    }
+
+    .deadline-trash-trigger {
+        width: fit-content;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        margin-top: 14px;
+        color: #4c566a;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    .deadline-trash-trigger:hover {
+        color: #e44057;
+        background: rgba(228, 64, 87, 0.08);
+    }
+
+    .deadline-delete-box {
+        position: relative;
+        background: #ffffff;
+        border-radius: 6px;
+        width: min(100%, 420px);
+        padding: 28px 30px 24px;
+        text-align: center;
+        box-shadow: 0 12px 30px rgba(46, 52, 64, 0.12);
+    }
+
+    .deadline-delete-title {
+        font-size: 24px;
+        font-weight: 400;
+        color: #2e3440;
+        line-height: 1.1;
+        margin-bottom: 14px;
+    }
+
+    .deadline-delete-text {
+        font-size: 16px;
+        color: #4c566a;
+        font-weight: 400;
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    .deadline-delete-date {
+        margin: 14px 0 0;
+        font-size: 16px;
+        font-weight: 400;
+        color: #4c566a;
+    }
+
+    .deadline-delete-form {
+        margin: 0;
+    }
+
+    .deadline-delete-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 22px;
+        margin-top: 22px;
+    }
+
+    .deadline-delete-cancel {
+        background: none;
+        border: none;
+        color: #0089b7;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .deadline-delete-cancel:hover {
+        color: #006d92;
+    }
+
+    .deadline-delete-btn {
+        background: #e44057;
+        color: #ffffff;
+        border: none;
+        border-radius: 4px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        min-width: 120px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        letter-spacing: 0.02em;
+    }
+
+    .deadline-delete-btn:hover {
+        background: #cf2c47;
+    }
+
+    .deadline-title-icon {
+        display: inline-flex;
+        align-items: center;
+        color: #f29f05;
+    }
+
+    .deadline-action-trigger.has-deadline {
+        color: #f29f05;
+    }
+
+    .deadline-action-trigger.has-deadline:hover {
+        color: #d67d00;
+    }
+    </style>
+</head>
+<body>
+<svg style="display:none;">
+    <symbol id="icon-add" viewBox="0 0 16 16"><path d="M7.66667 2.25C8.08088 2.25 8.41667 2.58579 8.41667 3V6.91667H12.3333C12.7475 6.91667 13.0833 7.25245 13.0833 7.66667C13.0833 8.08088 12.7475 8.41667 12.3333 8.41667H8.41667V12.3333C8.41667 12.7475 8.08088 13.0833 7.66667 13.0833C7.25245 13.0833 6.91667 12.7475 6.91667 12.3333V8.41667H3C2.58579 8.41667 2.25 8.08088 2.25 7.66667C2.25 7.25245 2.58579 6.91667 3 6.91667H6.91667V3C6.91667 2.58579 7.25245 2.25 7.66667 2.25Z"></path></symbol>
+    <symbol id="icon-arrow-down" viewBox="0 0 17 16"><path d="M4.5 5a1 1 0 0 0-.7.3 1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4 1 1 0 0 0-1.4 0L8.5 8.6 5.2 5.3a1 1 0 0 0-.7-.3z"></path></symbol>
+    <symbol id="icon-clock" viewBox="0 0 16 16"><path d="M8 2.5C4.96243 2.5 2.5 4.96243 2.5 8C2.5 11.0376 4.96243 13.5 8 13.5C11.0376 13.5 13.5 11.0376 13.5 8C13.5 4.96243 11.0376 2.5 8 2.5ZM1 8C1 4.13401 4.13401 1 8 1C11.866 1 15 4.13401 15 8C15 11.866 11.866 15 8 15C4.13401 15 1 11.866 1 8ZM8 3.5C8.41421 3.5 8.75 3.83579 8.75 4.25V7.53647L10.8354 8.57918C11.2059 8.76442 11.3561 9.21493 11.1708 9.58541C10.9856 9.95589 10.5351 10.1061 10.1646 9.92082L7.66459 8.67082C7.4105 8.54378 7.25 8.28408 7.25 8V4.25C7.25 3.83579 7.58579 3.5 8 3.5Z"></path></symbol>
+    <symbol id="icon-lock" viewBox="0 0 16 16"><path fill-rule="evenodd" clip-rule="evenodd" d="M8 3.75C7.38543 3.75 6.80655 3.97659 6.38824 4.36391C5.97187 4.74944 5.75 5.25942 5.75 5.77778V7.25H10.25V5.77778C10.25 5.25942 10.0281 4.74944 9.61176 4.36391C9.19345 3.97659 8.61457 3.75 8 3.75ZM11.75 7.25V5.77778C11.75 4.82271 11.3397 3.91961 10.6309 3.26327C9.92397 2.60873 8.97673 2.25 8 2.25C7.02327 2.25 6.07603 2.60873 5.36912 3.26327C4.66027 3.91961 4.25 4.82271 4.25 5.77778V7.25H4.11111C3.09628 7.25 2.25 8.06129 2.25 9.09091V12.9091C2.25 13.9387 3.09628 14.75 4.11111 14.75H11.8889C12.9037 14.75 13.75 13.9387 13.75 12.9091V9.09091C13.75 8.06129 12.9037 7.25 11.8889 7.25H11.75ZM4.11111 8.75C3.89864 8.75 3.75 8.91554 3.75 9.09091V12.9091C3.75 13.0845 3.89864 13.25 4.11111 13.25H11.8889C12.1014 13.25 12.25 13.0845 12.25 12.9091V9.09091C12.25 8.91554 12.1014 8.75 11.8889 8.75H4.11111Z"></path></symbol>
+</svg>
+<form method="POST" enctype="multipart/form-data">
+    {% csrf_token %}
+    <input type="checkbox" id="toggle-modal-deadline" class="modal-logic"{% if show_deadline_modal %}checked{% endif %}>
+    <input type="checkbox" id="toggle-modal-deadline-delete" class="modal-logic">
+
+
+    <div id="deadline-modal" class="modal-overlay">
+        <div class="deadline-modal-box">
+            <label for="toggle-modal-deadline" class="deadline-close-btn" aria-label="Cancel deadline popup">×</label>
+
+            <div class="deadline-modal-title">Set due date</div>
+
+                <div class="deadline-quick-options">
+                    <button type="submit" formnovalidate name="quick_days" value="7" formnovalidate class="deadline-quick-btn">In one week</button>
+                    <button type="submit" formnovalidate name="quick_days" value="14" formnovalidate class="deadline-quick-btn">In two weeks</button>
+                    <button type="submit" formnovalidate name="quick_days" value="30" formnovalidate class="deadline-quick-btn">In one month</button>
+                    <button type="submit" formnovalidate name="quick_days" value="90" formnovalidate class="deadline-quick-btn">In three months</button>
+                </div>
+
+                <label for="deadline-input" class="deadline-current-label">Select date</label>
+                <input
+                        id="deadline-input"
+                        type="date"
+                        name="deadline"
+                        class="deadline-field"
+                        value="{{ deadline_val|default:'' }}"
+                >
+
+                <label for="deadline-reason" class="deadline-reason-label">Reason for the due date</label>
+                <textarea
+                        id="deadline-reason"
+                        name="deadline_reason"
+                        class="deadline-reason-field"
+                        placeholder="Why does this user story need a due date?"
+                >{{ issue.deadline_reason }}</textarea>
+
+                <button type="submit" name="action" value="save_date" formnovalidate class="deadline-save-btn">SAVE</button>
+
+            <label for="toggle-modal-deadline-delete" class="deadline-trash-trigger" aria-label="Delete deadline" title="Delete deadline">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                </svg>
+            </label>
+        </div>
+    </div>
+
+    <div id="deadline-delete-modal" class="modal-overlay">
+        <div class="deadline-delete-box">
+            <div class="deadline-delete-title">Delete due date</div>
+            <p class="deadline-delete-text">Are you sure you want to delete this due date?</p>
+
+            <p class="deadline-delete-date">
+                {% if deadline_val %}{{ deadline_val }}{% else %}No date set{% endif %}
+            </p>
+
+            <div class="deadline-delete-actions">
+                <label for="toggle-modal-deadline-delete" class="deadline-delete-cancel" style="cursor:pointer;">Cancel</label>
+
+                <button type="submit" name="clear_deadline" value="true" formnovalidate class="deadline-delete-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    DELETE
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <header class="page-header">
+        <h2 class="title">New issue</h2>
+    </header>
+
+
+    <div class="form-wrapper">
+        <div class="main-content">
+                <input type="text" name="subject" class="subject" placeholder="Subject" value="{{ subject_val|default:'' }}" required>
+
+            <div class="tags-section">
+                <div id="tags-inputs">
+                    {% for tag in tags_list %}
+                    <div class="tag-row" style="margin-bottom: 10px; display: flex; gap: 10px; align-items: center;">
+                        <input type="text"
+                               name="tag_names"
+                               value="{{ tag.name }}"
+                               placeholder="Enter tag"
+                               class="tag-border">
+
+                        <input type="color"
+                               name="tag_colors"
+                               value="{{ tag.color }}"
+                               title="Select a color"
+                                class= "tag-border">
+
+                        <button type="submit" name="action" value="remove_tag_{{ forloop.counter0 }}">✕</button>                    </div>
+                    {% endfor %}
+                </div>
+
+                <button type="submit" name="action" value="add_tag_slot" class="btn-tag">
+                    Add tag +
+                </button>
+            </div>
+
+                <textarea name="description" class="description" placeholder="Please add descriptive text to help others better understand this issue">{{ description_val|default:'' }}</textarea>
+
+            <div class="attachments-section">
+                <div class="attachments-header">
+                    <h3 class="attachments-title">
+                        <span class="attachments-text">Attachments</span>
+                    </h3>
+
+                    <input type="file" name="attachments" id="file-upload" multiple style="display: none;">
+                    <label for="file-upload" class="btn-icon" style="cursor: pointer; display: flex; align-items: center; justify-content: center;">
+                        <svg class="icon-small"><use href="#icon-add"></use></svg>
+                    </label>
+                </div>
+
+                <div class="attachments-drop">
+                    Drop attachments here!
+                </div>
+            </div>
+        </div>
+
+        <aside class="sidebar ticket-data">
+
+            <fieldset class="status-button">
+                <select name="status" class="status-taiga-dropdown">
+                    {% for st in status_choices %}
+                    <option value="{{ st.id }}"
+                            {% if status_val == st.id|slugify or not status_val and st.is_default %}selected{% endif %}>
+                        {{ st.name }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </fieldset>
+
+
+            <section class="ticket-assigned-to">
+                <div class="assigned-inline">
+                    <div class="user-list-single">
+
+                        <div class="user-list-name">
+                            <div class="assign-controls">
+                                <div class="select-wrapper">
+                                    <select name="assignee_id" class="assignee-select">
+                                        <option value="">Unassigned</option>
+                                        <option value="{{ request.user.id }}">Me ({{ request.user.username }})</option>
+                                        {% for u in users_list %}
+                                        {% if u.id != request.user.id %}
+                                        <option value="{{ u.id }}">{{ u.username }}</option>
+                                        {% endif %}
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <span class="read-only-text">or</span>
+
+                                <label for="assign-me-radio" class="btn-self-assign">
+                                    Assign to me
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+
+            <div class="ticket-data-container">
+
+                <div class="type-data">
+                    <div class="level-name">Type</div>
+                    <select name="type" class="taiga-select">
+                        {% for tp in type_choices %}
+                        <option value="{{ tp.id }}"
+                                {% if type_val == tp.id|slugify or not type_val and tp.is_default %}selected{% endif %}>
+                            {{ tp.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="severity-data">
+                    <div class="level-name">Severity</div>
+                    <select name="severity" class="taiga-select">
+                        {% for sev in severity_choices %}
+                        <option value="{{ sev.id }}"
+                                {% if severity_val == sev.id|slugify or not severity_val and sev.is_default %}selected{% endif %}>
+                            {{ sev.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="priority-data">
+                    <div class="level-name">Priority</div>
+                    <select name="priority" class="taiga-select">
+                        {% for pr in priority_choices %}
+                        <option value="{{ pr.id }}"
+                                {% if priority_val == pr.id|slugify or not priority_val and pr.is_default %}selected{% endif %}>
+                            {{ pr.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+            </div>
+
+
+            <div class="ticket-detail-settings">
+                <label for="toggle-modal-deadline" class="btn-white" style="cursor: pointer;">
+                    <svg class="icon-small"><use href="#icon-clock"></use></svg>
+                </label>
+                <button type="button" class="btn-white">
+                    <svg class="icon-small"><use href="#icon-lock"></use></svg>
+                </button>
+            </div>
+
+        </aside>
+    </div>
+
+    <div class="btn-container">
+        <button type="submit" class="btn-big">Create</button>
+    </div>
+</form>
+
+</body>
+</html>

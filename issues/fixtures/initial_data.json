@@ -1,0 +1,72 @@
+[
+  {
+    "model": "issues.issuestatus",
+    "pk": 1,
+    "fields": { "key": "new", "name": "New", "color": "#999999", "order": 1, "is_default": true, "is_closed": false }
+  },
+  {
+    "model": "issues.issuestatus",
+    "pk": 2,
+    "fields": { "key": "closed", "name": "Closed", "color": "#27ae60", "order": 2, "is_default": false, "is_closed": true }
+  },
+  {
+    "model": "issues.issuepriority",
+    "pk": 1,
+    "fields": { "key": "low", "name": "Low", "color": "#bdc3c7", "order": 1, "is_default": false }
+  },
+  {
+    "model": "issues.issuepriority",
+    "pk": 2,
+    "fields": { "key": "normal", "name": "Normal", "color": "#95a5a6", "order": 2, "is_default": true }
+  },
+  {
+    "model": "issues.issuepriority",
+    "pk": 3,
+    "fields": { "key": "high", "name": "High", "color": "#e74c3c", "order": 3, "is_default": false }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 1,
+    "fields": { "key": "wishlist", "name": "Wishlist", "color": "#abaeba", "order": 1, "is_default": false }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 2,
+    "fields": { "key": "minor", "name": "Minor", "color": "#4085c1", "order": 2, "is_default": false }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 3,
+    "fields": { "key": "normal-sev", "name": "Normal", "color": "#66a50e", "order": 3, "is_default": true }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 4,
+    "fields": { "key": "important", "name": "Important", "color": "#e47c40", "order": 4, "is_default": false }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 5,
+    "fields": { "key": "critical", "name": "Critical", "color": "#e44040", "order": 5, "is_default": false }
+  },
+  {
+    "model": "issues.issueseverity",
+    "pk": 6,
+    "fields": { "key": "bloking", "name": "Bloking", "color": "#990000", "order": 6, "is_default": false }
+  },
+  {
+    "model": "issues.issuetype",
+    "pk": 1,
+    "fields": { "key": "bug", "name": "Bug", "color": "#e44040", "order": 1, "is_default": true }
+  },
+  {
+    "model": "issues.issuetype",
+    "pk": 2,
+    "fields": { "key": "question", "name": "Question", "color": "#4085c1", "order": 2, "is_default": false }
+  },
+  {
+    "model": "issues.issuetype",
+    "pk": 3,
+    "fields": { "key": "enhancement", "name": "Enhancement", "color": "#66a50e", "order": 3, "is_default": false }
+  }
+]

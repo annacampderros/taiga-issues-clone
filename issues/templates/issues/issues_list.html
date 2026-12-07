@@ -1,0 +1,1025 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>Taiga - Issues</title>
+
+    <style>
+        .header-section { display: flex; align-items: center; margin-bottom: 16px; }
+        h1 { margin: 0; font-weight: 600; color: var(--primary-color); font-size: 1.4rem; }
+        a { text-decoration: none; }
+
+        .btn-filter, .btn-small {
+            background: #e2e8f0;
+            padding: 8px 12px;
+            border-radius: 4px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #008aa8;;
+            cursor: pointer;
+        }
+
+        .btn-small { border: none; background-color: #83EEDE; color: #000; }
+
+        .btn-small:hover { background-color: #078FAB; color: white; }
+
+        .new-issue{
+            column-gap: .5rem;
+            display: flex;
+            row-gap: .5rem;
+        }
+
+        .table-controls{
+            display: flex;
+            align-items: center;
+        }
+
+        .tg-input-search input {
+            margin-inline-start: .5rem;
+            width: 185px;
+            display: block;
+            position: relative
+        }
+
+        .header-controls {
+            align-items: center;
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+        }
+
+        .issues-list-section { flex: 1; width: 100%; min-width: 0; transition: all 0.3s ease; }
+        .issues-container { display: flex; flex-direction: column; width: 100%; gap: 10px; }
+        .issue-header {
+            display: flex;
+            color: var(--severity-wishlist);
+            font-size: .7rem;
+            border-bottom: none;
+            padding: 0.5rem 0.6rem;
+            text-transform: uppercase;
+            gap: 25px;
+            margin-bottom: 5px;
+        }
+
+        .issue-row {
+            display: flex;
+            align-items: center;
+            background: var(--right-grey);
+            border-radius: 8px;
+            transition: background 0.2s;
+            padding: .6rem;
+            cursor: pointer;
+            font-size: 14px;
+            gap: 15px;
+        }
+
+        .issue-row:hover { background: var(--bg-light); color: var(--severity-wishlist); }
+
+        .col { display: flex; align-items: center; }
+        .type, .severity, .priority, .assigned-to{ flex-basis: 70px; flex-grow: 0; flex-shrink: 0; margin: 0 0.5rem;width: 90px; justify-content: center; }
+        .title { flex-grow: 1; flex-basis: 0; min-width: 0; display: flex; justify-content: flex-start; text-align: left;gap: 8px; padding-left: 10px; }
+        .status { width: 150px; justify-content: flex-end; }
+        .date { width: 120px; justify-content: flex-end; }
+        .col.date span {
+            color: #70728f;
+            font-size: 0.85rem;
+        }
+
+        .issue-id { color: var(--primary-color); }
+        .issue-id:hover { color: var(--sidebar-active); }
+        .issue-subject { color: var(--sidebar-active); }
+        .issue-subject:hover { color: var(--primary-color); }
+
+        .badge {
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-new { color: var(--status-new); }
+        .status-in_progress { color: var(--status-in-progress); }
+        .status-ready_for_test { color: var(--status-ready-for-test); }
+        .status-closed { color: var(--status-closed); }
+        .status-needs_info { color: var(--status-needs-info); }
+        .status-rejected { color: var(--status-rejected); }
+        .status-postponed { color: var(--status-postponed); }
+
+        .status-dropdown {
+            position: relative;
+            width: 100%;
+            height: auto;
+        }
+
+        .status-current {
+            list-style: none;
+            cursor: pointer;
+            padding: 2px 0 2px 10px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+            line-height: 1;
+            gap: 10px;
+        }
+
+        .status-current::-webkit-details-marker {
+            display: none;
+        }
+
+        .status-menu {
+            position: absolute;
+            top: 110%;
+            left: 0;
+            width: 100%;
+            background: white;
+            border: 1px solid #d8dee9;
+            border-radius: 4px;
+            display: flex;
+            flex-direction: column;
+            padding: 5px 0;
+            z-index: 10;
+        }
+
+        .status-menu button {
+            width: 100%;
+            padding: 8px 12px;
+            border: none;
+            background: none;
+            text-align: left;
+            font-size: 14px;
+            color: #008aa8;
+            cursor: pointer;
+        }
+
+        .status-menu button:hover {
+            background: #f1f5f9;
+        }
+
+        .icon-arrow {
+            width: 14px;
+            height: 14px;
+            fill: #64748b;
+            color:#008aa8;
+            rotate: -90deg;
+        }
+
+        .icon-arrow2 {
+            width: 14px;
+            height: 14px;
+            fill: #64748b;
+            color:#008aa8;
+        }
+        .filter-arrow {
+            width: 12px;
+            height: 12px;
+            fill: var(--text-muted);
+        }
+            .icon-filter {
+            width: 16px;
+            height: 16px;
+            fill: #64748b;
+        }
+
+        .sort-container {
+            width: auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #70728f;
+            font-weight: 700;
+            font-size: 0.7rem;
+            letter-spacing: 0.05em;
+        }
+
+        .col.title .sort-container { justify-content: flex-start; }
+        .col.status .sort-container { justify-content: flex-end; }
+        .col.date .sort-container { justify-content: flex-end; }
+
+        .icon-sort {
+            width: 14px;
+            height: 14px;
+        }
+
+        .icon-sort use {
+            fill: #cbd5e1;
+        }
+
+        .icon-sort use.active {
+            fill: #008aa8;
+        }
+
+        .circle { display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+
+       .empty-state { text-align: center; color: #6b7280; padding: 20px; }
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            width: 250px;
+            font-size: 13px;
+            outline: none;
+        }
+
+        .selected-filters {
+            font-size: .7rem;
+            align-items: center;
+            background-color: #e44057;
+            border-radius: 50%;
+            color: #fff;
+            display: flex;
+            height: 1rem;
+            justify-content: center;
+            -webkit-margin-start: .25rem;
+            margin-inline-start: .25rem;
+            width: 1rem;
+            font-weight: bold;
+        }
+
+        .btn-filters {
+            background-color: #e2e8f0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #475569;
+            display: flex !important;
+            align-items: center;
+            gap: 5px;
+        }
+
+
+        .search-input {
+            padding: 8px 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            width: 250px;
+        }
+
+        .main-wrapper {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            min-width: 0;
+        }
+        .main-split-layout {
+            display: flex;
+            align-items: flex-start;
+            width: 100%;
+            margin-top: 20px;
+        }
+        .text-hide { display: none; }
+        #toggle-filters:checked ~ .main-wrapper .text-show { display: none; }
+        #toggle-filters:checked ~ .main-wrapper .text-hide { display: inline; }
+
+        #toggle-filters:checked ~ .main-wrapper .sidebar-filters {
+            width: 280px;
+            opacity: 1;
+            margin-right: 20px;
+            padding: 10px;
+            border-right: 1px solid #e2e8f0;
+            padding: 1rem;
+        }
+
+        .sidebar-filters {
+            width: 0;
+            opacity: 0;
+            overflow: hidden;
+            flex-shrink: 0;
+            border: 1px solid #eceff4;
+            padding: 1rem;
+        }
+
+        .sidebar-title { font-size: 14px; font-weight: 700; color: #333; }
+        .btn-add { color: #5fb0b0; text-decoration: none; font-size: 14px; font-weight: 600; }
+
+        .add-filter-form {
+            display: none !important;
+            margin-top: 10px;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        #toggle-add-filter:checked ~ .add-filter-form {
+            display: flex !important;
+        }
+        .sidebar-header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 5px;
+        }
+
+        .filter-mode-selector {
+            display: flex;
+            gap: 20px;
+            font-size: .875rem;
+            padding: .5rem;
+            padding-bottom: 1rem;
+        }
+
+        .radio-container {
+            display: flex;
+            align-items: center;
+            position: relative;
+            padding-left: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            color: #666;
+            text-decoration: none;
+        }
+
+        .radio-mark {
+            position: absolute;
+            left: 0;
+            height: 16px;
+            width: 16px;
+            background-color: #fff;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-sizing: border-box;
+        }
+
+        .mode-active .radio-mark {
+            border-color: #008aa8;
+        }
+
+        .mode-active .radio-mark:after {
+            content: "";
+            display: block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #008aa8;
+        }
+
+        .active-filters-box { background-color: #f0f7e4; padding: 15px; margin-bottom: 20px; margin-bottom: .5rem;padding-bottom: .5rem, border-bottom: 1px solid #d8de}
+        .active-filters-label { color: #8dbd4c; font-size: 14px; font-weight: bold; margin-bottom: 8px; display: block; }
+        .excluded-filters-box { background-color: #fdf2f2; padding: 15px; margin-bottom: 10px;margin-bottom: .5rem;padding-bottom: .5rem, border-bottom: 1px solid #d8de}
+        .excluded-filters-label { color: #e44057; font-size: 14px; font-weight: bold; margin-bottom: 8px; display: block; }
+
+        .filter-tag {
+            font-size: .875rem;
+            align-items: center;
+            background: #fff;
+            box-shadow: 0 1px 1px rgba(0, 0, 0, .25);
+            cursor: pointer;
+            display: inline-flex;
+            margin: 0 .5rem .5rem 0;
+            max-width: 100%;
+            padding: .25rem;
+        }
+
+        .filter-tag .close-tag { color: #cbd5e1; text-decoration: none; font-weight: bold; }
+
+        summary {
+            list-style: none;
+        }
+        summary::-webkit-details-marker {
+            display: none;
+        }
+
+        summary.single-filter {
+            font-size: .875rem;
+            align-items: center;
+            background: 0 0;
+            border: 1px solid #e5e9f0;
+            color: #70728f;
+            display: flex;
+            justify-content: space-between;
+            padding: .5rem;
+            padding-left: 1rem;
+            width: 100%;
+        }
+
+
+        details[open] .filter-arrow {
+            transform: rotate(90deg);
+        }
+
+        .filter-content { min-height: 60px; overflow-y: auto; padding: .5rem 0; gap: 2px;}
+        .single-filter {
+            font-size: .875rem;
+            align-items: center;
+            background: #f9f9fb;
+            border: 1px solid #e5e9f0;
+            border-left: 5px solid transparent;
+            border-bottom: none;
+            border-top: none;
+            border-right: none;
+            color: #70728f;
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: .5rem;
+            padding: .5rem;
+            padding-left: 1rem;
+            width: 100%;
+        }
+
+        .single-filter:hover {
+            background-color: transparent;
+        }
+
+        .single-filter.selected {
+            background-color: var(--bg-light);
+            color: var(--sidebar-active);
+            cursor: default;
+        }
+
+        .single-filter .name {
+            font-size: 13px;
+            color: #475569;
+            flex-grow: 1;
+        }
+
+        .single-filter .count {
+            font-size: 11px;
+            font-weight: 600;
+            color: #2e3440;
+            background: #eceff4;
+            padding: 2px 6px;
+            border-radius: 2px;
+            margin-left: 10px;
+        }
+        .user-avatar {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            margin-right: 10px;
+            object-fit: cover;
+            background-color: var(--color-gray400);
+            flex-shrink: 0;
+        }
+
+        .user-avatar2 {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            border: 2px solid #fff;
+            margin-right: 10px;
+            object-fit: cover;
+            background-color: var(--color-gray400);
+            flex-shrink: 0;
+        }
+        .user-avatar2:hover {
+            border-color: #83eede;
+        }
+
+        .single-filter .user-info {
+            display: flex;
+            align-items: center;
+            flex-grow: 1;
+        }
+
+        .filter-status-new           { border-left-color: var(--status-new); }
+        .filter-status-in-progress   { border-left-color: var(--status-in-progress); }
+        .filter-status-ready-for-test { border-left-color: var(--status-ready-for-test); }
+        .filter-status-closed        { border-left-color: var(--status-closed); }
+        .filter-status-needs-info    { border-left-color: var(--status-needs-info); }
+        .filter-status-rejected      { border-left-color: var(--status-rejected); }
+        .filter-status-postponed     { border-left-color: var(--status-postponed); }
+
+        .filter-type-bug             { border-left-color: var(--type-bug); }
+        .filter-type-question        { border-left-color: var(--type-question); }
+        .filter-type-enhancement     { border-left-color: var(--type-enhancement); }
+
+        .filter-priority-high        { border-left-color: var(--priority-high); }
+        .filter-priority-normal      { border-left-color: var(--priority-normal); }
+        .filter-priority-low         { border-left-color: var(--priority-low); }
+
+        .filter-severity-wishlist    { border-left-color: var(--severity-wishlist); }
+        .filter-severity-minor       { border-left-color: var(--severity-minor); }
+        .filter-severity-normal      { border-left-color: var(--severity-normal); }
+        .filter-severity-critical    { border-left-color: var(--severity-critical); }
+        .filter-severity-blocker     { border-left-color: var(--severity-blocker); }
+
+        .btn-bulk-trigger {
+            background-color: #d8dee9;
+            color: #4c566a;
+            border: none;
+            outline: none;
+            border-radius: 4px;
+            padding: 0;
+            width: 32px;
+            height: 31px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .btn-bulk-trigger:hover { background-color: #078FAB; color: white; }
+
+        .btn-bulk-trigger .icon-svg {
+            width: 14px;
+            height: 14px;
+            fill: currentColor;
+        }
+
+        .bulk-container {
+            position: fixed;
+            inset: 0;
+            margin: auto;
+
+            width: 800px;
+            height: fit-content;
+            max-height: 80vh;
+
+            padding: 2rem;
+            background: white;
+            border: none;
+            border-radius: 8px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+            outline: none;
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .bulk-container:popover-open {
+            display: flex;
+        }
+        .bulk-container::backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+        }
+
+        textarea {
+            width: 100%;
+            height: 200px;
+            padding: 8px;
+            border-radius: 4px;
+            resize: none;
+            box-sizing: border-box;
+            font-family: inherit;
+            border: 2px solid #008aa8;
+            outline: none;
+            white-space: pre;
+            overflow-x: auto;
+            overflow-y: auto;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .btn-close {
+            background: #eee;
+            color: #666;
+            border: none;
+            padding: 8px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+        .btn-close:hover { background: #ddd; }
+    </style>
+</head>
+
+<body>
+<svg style="display:none;">
+    <symbol id="icon-arrow-down" viewBox="0 0 17 16"><path d="M4.5 5a1 1 0 0 0-.7.3 1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4 1 1 0 0 0-1.4 0L8.5 8.6 5.2 5.3a1 1 0 0 0-.7-.3z"></path></symbol>
+    <symbol id="icon-arrow-right" viewBox="0 0 17 16"><path d="M6.5 3a1 1 0 0 0-.7.3 1 1 0 0 0 0 1.4L9 8l-3.3 3.3a1 1 0 0 0 0 1.4 1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4l-4-4a1 1 0 0 0-.7-.3z"></path></symbol>
+    <symbol id="icon-filters" viewBox="0 0 1024 1024"><path d="M0 75.131l416 457.6v236.938l192 179.2v-416.138l416-457.6h-1024zM138.921 136.571h746.179l-338.54 372.398v298.47l-66.186-61.788 0.41-235.331-341.86-373.75z"></path></symbol>
+    <symbol id="icon-sort-up" viewBox="0 0 16 16"><path d="M11.6232 6.57199C12.5713 6.57199 12.9872 5.37569 12.2435 4.7876L8.62027 1.92248C8.25672 1.635 7.74328 1.635 7.37973 1.92248L3.75652 4.7876C3.01283 5.37569 3.42868 6.57199 4.37679 6.57199L11.6232 6.57199Z"></path></symbol>
+    <symbol id="icon-sort-down" viewBox="0 0 16 16"><path d="M11.6232 9.42892C12.5713 9.42892 12.9872 10.6252 12.2435 11.2133L8.62027 14.0784C8.25672 14.3659 7.74328 14.3659 7.37973 14.0784L3.75652 11.2133C3.01283 10.6252 3.42868 9.42892 4.37679 9.42892H11.6232Z"></path></symbol>
+    <symbol id="icon-bulk" viewBox="0 0 16 16"><path d="M6.007 14.226a.75.75 0 01.75-.75h7.861a.75.75 0 010 1.5H6.757a.75.75 0 01-.75-.75zM4.048 1.024a.75.75 0 01.75.75v2.223h1.917a.75.75 0 110 1.5H4.798v2.229a.75.75 0 01-1.5 0v-2.23H1.382a.75.75 0 010-1.5h1.916V1.775a.75.75 0 01.75-.75zm1.959 9.107a.75.75 0 01.75-.75h7.861a.75.75 0 010 1.5H6.757a.75.75 0 01-.75-.75zm3-4.113a.75.75 0 01.75-.75h4.861a.75.75 0 010 1.5H9.757a.75.75 0 01-.75-.75z"></path></symbol>
+</svg>
+
+<input type="checkbox" id="toggle-filters" style="display:none;">
+
+<div class="main-wrapper">
+    {% include 'topbar.html' %}
+    <div class="content-layout">
+        <div class="left-sidebar">
+            <div class="sidebar-nav">
+                <div class="sidebar-nav-main">
+                    <a href="{% url 'issues_list' %}" class="nav-item active">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                        Issues
+                    </a>
+                </div>
+                <div class="sidebar-nav-bottom">
+                    <a href="{% url 'settings_statuses' %}" class="nav-item">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align: middle; margin-right: 8px;">
+                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        </svg>
+                        Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+
+
+        <main class="main-content" style="padding: 16px 32px">
+            <div class="header-section"><h1><span>Issues</span></h1></div>
+            <div class="header-controls">
+                <div class="table-controls">
+                    <label for="toggle-filters" class="btn-filters">
+                        <svg class="icon-filter"><use href="#icon-filters"></use></svg>
+                        <span class="text-show">Filters</span>
+                        <span class="text-hide">Hide Filters</span>
+                        {% if total_filters_count > 0 %}
+                        <span class="selected-filters">{{ total_filters_count }}</span>
+                        {% endif %}
+                    </label>
+                    <div class="tg-input-search">
+                        <form method="GET" action="{% url 'issues_list' %}" style="display: flex; gap: 5px;">
+                            <input type="text" name="q" class="search-input" placeholder="subject or reference" value="{{ query|default:'' }}">
+                            <button type="submit" style="display:none;">Search</button>
+                        </form>
+                    </div>
+                </div>
+                <div class="new-issue">
+                    <a href="{% url 'new_issue' %}" class="btn-small"><span>+ NEW ISSUE</span></a>
+                    <button class="btn-bulk-trigger" title="Bulk Insert" popovertarget="bulk-menu">
+                        <svg class="icon-svg"><use xlink:href="#icon-bulk"></use></svg>
+                    </button>
+
+                    <div id="bulk-menu" class="bulk-container" popover>
+                        <form action="{% url 'bulk_insert_issues' %}" method="POST">
+                            {% csrf_token %}
+                            <label style="display:block; font-size: 1.7rem;font-weight: 400;text-align: center; margin-bottom:12px;">New bulk insert</label>
+                            <textarea name="bulk_text" wrap="off" placeholder="One item per line..."></textarea>
+
+                            <div class="actions">
+                                <button class="btn-close" popovertarget="bulk-menu" popovertargetaction="hide">Cancel</button>
+                                <button type="submit" class="btn-small">Save</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+
+
+            <!-- FILTRES -->
+            <div class="main-split-layout" style="display: flex; align-items: flex-start;">
+                <aside class="sidebar-filters">
+                    <div class="sidebar-header-top">
+                        <span class="sidebar-title">Custom filters ({{ saved_filters|length }})</span>
+                        <label for="toggle-add-filter" class="btn-add" style="cursor: pointer;">add</label>
+                    </div>
+
+                    <!-- FILTRES ACTIUS-->
+                    <input type="checkbox" id="toggle-add-filter" style="display:none;">
+                    <form method="POST" action="{% url 'save_filter' %}" class="add-filter-form">
+                        {% csrf_token %}
+                        <input type="text" name="filter_name" placeholder="Write the filter name and press enter" required>
+                        <button type="submit" class="btn-small">SAVE FILTER</button>
+                        <input type="hidden" name="active_inc" value="{{ active_inc_json }}">
+                        <input type="hidden" name="active_exc" value="{{ active_exc_json }}">
+                    </form>
+
+                    <ul style="list-style: none; padding: 0; margin-top: 10px;">
+                        {% for f in saved_filters %}
+                        <li style="background: #f0f8f9; margin-bottom: 5px; padding: 6px 10px; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                            <a href="?mode={{ current_mode }}{% for k, v_list in f.query_params.inc.items %}{% for v in v_list %}&inc_{{k}}={{v}}{% endfor %}{% endfor %}{% for k, v_list in f.query_params.exc.items %}{% for v in v_list %}&exc_{{k}}={{v}}{% endfor %}{% endfor %}" style="font-size:12px; color:#007a8a;">{{ f.name }}</a>
+                            <a href="{% url 'delete_filter' f.id %}" style="color: #94a3b8;">×</a>
+                        </li>
+                        {% endfor %}
+                    </ul>
+
+                    <hr style="border: 0; border-top: 1px solid #f1f5f9; margin: 15px 0;">
+
+
+                    {% if has_inc %}
+                    <div class="active-filters-box">
+                        <span class="active-filters-label">Filtered by:</span>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                            {% for field, values in active_inc.items %}
+                            {% for val in values %}
+                            <div class="filter-tag">{% if field == 'assignee' or field == 'created_by' %}
+                                {% for u in users_list %}
+                                {% if u.id|stringformat:"s" == val %}{{ u.username }}{% endif %}
+                                {% endfor %}
+                                {% else %}
+                                {{ val|capfirst }}
+                                {% endif %}<a href="?mode={{ current_mode }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'inc_'|add:field or v != val %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endif %}{% endfor %}{% endfor %}" class="close-tag">×</a></div>
+                            {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if has_exc %}
+                    <div class="excluded-filters-box">
+                        <span class="excluded-filters-label">Excluded:</span>
+                        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                            {% for field, values in active_exc.items %}
+                            {% for val in values %}
+                            <div class="filter-tag">
+                                {% if field == 'assignee' or field == 'created_by' %}
+                                {% for u in users_list %}
+                                {% if u.id|stringformat:"s" == val %}{{ u.username }}{% endif %}
+                                {% endfor %}
+                                {% else %}
+                                {{ val|capfirst }}
+                                {% endif %}
+                                <a href="?mode={{ current_mode }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'exc_'|add:field or v != val %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endif %}{% endfor %}{% endfor %}" class="close-tag">×</a></div>
+                            {% endfor %}
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- SELECTOR INCLUDE/EXCLUDE -->
+                    <div class="filter-mode-selector">
+                        <a href="?mode=inc{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}" class="radio-container {% if current_mode == 'inc' %}mode-active{% endif %}">
+                            <span class="radio-mark"></span> Include
+                        </a>
+                        <a href="?mode=exc{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}" class="radio-container {% if current_mode == 'exc' %}mode-active{% endif %}">
+                            <span class="radio-mark"></span> Exclude
+                        </a>
+                    </div>
+
+                    <!-- CATEGORIES DE FILTRES -->
+                    <details>
+                        <summary class="single-filter {% if request.GET.type %}selected{% endif %}">
+                            <span class="name">Type</span> <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg></summary>
+                        <div class="filter-content">
+                            {% for t in type_filters %}
+                            {% if t.key not in active_inc.type and t.key not in active_exc.type %}
+                            <a href="?{{ current_mode }}_type={{ t.key }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}&mode={{current_mode}}" class="single-filter" style="border-left-color: {{ t.color|default:'#999999' }};">
+                                <span class="name">{{ t.name }}</span><span class="count">{{ t.count }}</span>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    <details>
+                        <summary class="single-filter {% if request.GET.severity %}selected{% endif %}">
+                            <span class="name">Severity</span> <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg></summary>
+                        <div class="filter-content">
+                            {% for s in severity_filters %}
+                            {% if s.key not in active_inc.severity and s.key not in active_exc.severity %}
+                            <a href="?{{ current_mode }}_severity={{ s.key }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}&mode={{current_mode}}" class="single-filter" style="border-left-color: {{ s.color|default:'#999999' }};">
+                                <span class="name">{{ s.name }}</span><span class="count">{{ s.count }}</span>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    <details>
+                        <summary class="single-filter {% if request.GET.priority %}selected{% endif %}">
+                            <span class="name">Priorities</span> <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg></summary>
+                        <div class="filter-content">
+                            {% for p in priority_filters %}
+                            {% if p.key not in active_inc.priority and p.key not in active_exc.priority %}
+                            <a href="?{{ current_mode }}_priority={{ p.key }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}&mode={{current_mode}}" class="single-filter" style="border-left-color: {{ p.color|default:'#999999' }};">
+                                <span class="name">{{ p.name }}</span><span class="count">{{ p.count }}</span>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    <details>
+                        <summary class="single-filter {% if request.GET.inc_status or request.GET.exc_status %}selected{% endif %}">
+                            <span class="name">Status</span> <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg></summary>
+                        <div class="filter-content">
+                            {% for st in status_filters %}
+                            {% if st.key not in active_inc.status and st.key not in active_exc.status %}
+                            <a href="?{{ current_mode }}_status={{ st.key }}{% for k, v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'mode' %}&{{k}}={{v}}{% endif %}{% endfor %}{% endfor %}&mode={{current_mode}}" class="single-filter" style="border-left-color: {{ st.color|default:'#000000' }}; border-left-width: 3px; border-left-style: solid;">
+                                <span class="name">{{ st.name }}</span>  <span class="count">{{ st.count }}</span>
+                            </a>
+                            {% endif %}
+                            {% endfor %}
+                        </div>
+                    </details>
+                    <details>
+                        <summary class="single-filter">
+                            <span class="name">Assigned to</span>
+                            <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg>
+                        </summary>
+                        <div class="filter-content">
+                            {% if 'None' not in active_inc.assignee and 'None' not in active_exc.assignee %}
+                            <a href="?{{ current_mode }}_inc_assignee=None&..." class="single-filter">
+                                <div class="user-info">
+                                    <span class="name">Unassigned</span>
+                                </div>
+                                <span class="count">{{ unassigned_count|default:0 }}</span>
+                            </a>
+                            {% endif %}
+                            {% for user_item in users_list %}
+                            {% with user_id=user_item.id|stringformat:"s" %}
+                            {% if user_id not in active_inc.assignee and user_id not in active_exc.assignee %}
+                            <a href="?{{ current_mode }}_assignee={{ user_item.id }}&..." class="single-filter">
+                                <div class="user-info">
+                                    <span class="name">{{ user_item.username }}</span>
+                                </div>
+                                <span class="count">{{ user_item.count_assigned|default:0 }}</span>
+                            </a>
+                            {% endif %}
+                            {% endwith %}
+                            {% endfor %}
+                        </div>
+                    </details>
+
+                    <details>
+                        <summary class="single-filter">
+                            <span class="name">Created by</span>
+                            <svg class="icon-arrow filter-arrow"><use href="#icon-arrow-down"></use></svg>
+                        </summary>
+                        <div class="filter-content">
+                            {% for user_item in users_list %}
+                            {% with user_id=user_item.id|stringformat:"s" %}
+                            {% if user_id not in active_inc.created_by and user_id not in active_exc.created_by %}
+                            <a href="?{{ current_mode }}_created_by={{ user_item.id }}&..." class="single-filter">
+                                <div class="user-info">
+                                    <div class="user-avatar">
+                                        {% if issue.assignee.profile.avatar %}
+                                        <img src="{{ issue.assignee.profile.avatar.url }}"
+                                             alt="{{ issue.assignee.username }}"
+                                             style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; display: block;">
+                                        {% else %}
+                                        <div class="avatar-circle" style="background-color: #008aa8; color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;">
+                                            {{ issue.assignee.username|first|upper }}
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    <span class="name">{{ user_item.username }}</span>
+                                </div>
+                                <span class="count">{{ user_item.count_created|default:0 }}</span>
+                            </a>
+                            {% endif %}
+                            {% endwith %}
+                            {% endfor %}
+                        </div>
+                    </details>
+                </aside>
+                <!-- LLISTA ISSUES -->
+                <div class="issues-container">
+                    <div class="issue-header">
+                        {% with current_order=request.GET.order|default:"" %}
+                        <div class="col type">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'type' %}-type{% else %}type{% endif %}" class="sort-container">
+                                TYPE
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'type' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-type' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <div class="col severity">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'severity' %}-severity{% else %}severity{% endif %}" class="sort-container">
+                                SEVERITY
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'severity' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-severity' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <div class="col priority">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'priority' %}-priority{% else %}priority{% endif %}" class="sort-container">
+                                PRIORITY
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'priority' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-priority' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <div class="col title">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'id' %}-id{% else %}id{% endif %}" class="sort-container">
+                                ISSUE
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'id' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-id' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <div class="col status">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'status' %}-status{% else %}status{% endif %}" class="sort-container">
+                                STATUS
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'status' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-status' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+
+                        <div class="col date">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'updated_at' %}-updated_at{% else %}updated_at{% endif %}" class="sort-container">
+                                MODIFIED
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'updated_at' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-updated_at' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+                        <div class="col assigned-to">
+                            <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'assignee' %}-assignee{% else %}assignee{% endif %}" class="sort-container">
+                                ASSIGN TO
+                                <svg viewBox="0 0 16 16" class="icon-sort">
+                                    <use href="#icon-sort-up" class="{% if current_order == 'assignee' %}active{% endif %}"></use>
+                                    <use href="#icon-sort-down" class="{% if current_order == '-assignee' %}active{% endif %}"></use>
+                                </svg>
+                            </a>
+                        </div>
+                        {% endwith %}
+                    </div>
+
+                    {% for issue in issues %}
+                    <div class="issue-row">
+                        <div class="col type"><span class="circle" style="background-color: {{ issue.type.color|default:'#d33d3d' }};" title="{{ issue.type.name|default:'Bug' }}"></span></div>
+                        <div class="col severity"><span class="circle" style="background-color: {{ issue.severity.color|default:'#8cdc28' }};" title="{{ issue.severity.name|default:'Normal' }}"></span></div>
+                        <div class="col priority"><span class="circle" style="background-color: {{ issue.priority.color|default:'#e4cb3f' }};" title="{{ issue.priority.name|default:'Normal' }}"></span></div>
+                        <a href="{% url 'one_issue' issue.id %}" class="col title">
+                            <span class="issue-id">#{{ issue.id }}</span>
+                            <span class="issue-subject">{{ issue.title }}</span>
+                        </a>
+                        <div class="col status">
+                            <details class="status-dropdown">
+                                <summary class="status-current" style="color: {{ issue.status.color|default:'#000000' }}; font-weight: 600;">
+                                    {{ issue.status.name|default:"New" }}
+                                    <svg class="icon-arrow2"><use href="#icon-arrow-down"></use></svg>
+                                </summary>
+                                {% if request.user == issue.created_by %}
+                                <div class="status-menu">
+                                    {% for st in status_choices %}
+                                    <form method="POST" action="{% url 'update_status' issue.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="new_status_id" value="{{ st.id }}">
+                                        <button type="submit" style="display: flex; align-items: center; gap: 8px;">
+                                            <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ st.color|default:'#000000' }}; border-radius: 2px;"></span>
+                                            {{ st.name }}
+                                        </button>
+                                    </form>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </details>
+                        </div>
+                        <div class="col date"><span>{{ issue.updated_at|date:"d M Y" }}</span></div>
+                        <div class="col assigned-to">
+                            <details class="status-dropdown">
+                                <summary class="status-current" style="background: transparent; padding: 0; border: none; list-style: none; display: block; cursor: pointer;">
+                                    {% if issue.assignee %}
+                                    <div class="user-info">
+                                        <div class="user-avatar">
+                                            {% if issue.assignee.profile.avatar %}
+                                            <img src="{{ issue.assignee.profile.avatar.url }}"
+                                                 alt="{{ issue.assignee.username }}"
+                                                 style="width: 24px; height: 24px; border-radius: 50%; object-fit: cover; display: block;">
+                                            {% else %}
+                                            <div class="avatar-circle" style="background-color: #008aa8; color: white; width: 24px; height: 24px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px;">
+                                                {{ issue.assignee.username|first|upper }}
+                                            </div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                    {% else %}
+                                    <span style="color:#94a3b8; font-size: 13px;">Unassigned</span>
+                                    {% endif %}
+                                </summary>
+                                {% if request.user == issue.created_by %}
+                                <div class="status-menu" style="min-width: 160px; right: 0; left: auto;">
+                                    <form method="POST" action="{% url 'update_assignee' issue.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="">
+                                        <button type="submit" style="color: #94a3b8; {% if not issue.assignee %}font-weight: bold;{% endif %}">
+                                            Unassigned
+                                        </button>
+                                    </form>
+
+                                    {% for u in users_list %}
+                                    <form method="POST" action="{% url 'update_assignee' issue.id %}">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="user_id" value="{{ u.id }}">
+                                        <button type="submit" style="display: flex; align-items: center; gap: 8px; {% if issue.assignee.id == u.id %}font-weight: bold; background-color: #f8fafc;{% endif %}">
+                                            {{ u.username }}
+                                        </button>
+                                    </form>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </details>
+                        </div>
+                    </div>
+                    {% empty %}
+                    <div class="empty-state">No issues found. <a href="{% url 'new_issue' %}">Create the first one</a></div>
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+</div>
+</body>
+</html>

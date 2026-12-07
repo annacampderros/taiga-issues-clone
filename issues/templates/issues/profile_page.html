@@ -1,0 +1,274 @@
+{% extends 'profile.html' %}
+{% load static %}
+
+<main class="main-wrapper">
+    {% include 'topbar.html' %}
+    <div>
+        {% block profile_content %}
+        <style>
+            a { text-decoration: none; }
+
+           .issues-container { display: flex; flex-direction: column; width: 100%; gap: 10px; }
+           .issue-header {
+                display: flex;
+                color: var(--severity-wishlist);
+                font-size: .7rem;
+                border-bottom: none;
+                padding: 0.5rem 0.6rem;
+                text-transform: uppercase;
+                gap: 25px;
+                margin-bottom: 5px;
+           }
+
+           .issue-row {
+                display: flex;
+                align-items: center;
+                background: var(--right-grey);
+                border-radius: 8px;
+                transition: background 0.2s;
+                padding: .6rem;
+                cursor: pointer;
+                font-size: 14px;
+                gap: 15px;
+           }
+           .issue-row:hover { background: var(--bg-light); color: var(--severity-wishlist); }
+
+           .col { display: flex; align-items: center; }
+           .type, .severity, .priority { flex-basis: 70px; flex-grow: 0; flex-shrink: 0; margin: 0 0.5rem;width: 90px; justify-content: center; }
+           .title { flex-grow: 1; flex-basis: 0; min-width: 0; display: flex; justify-content: flex-start; text-align: left;gap: 8px; padding-left: 10px; }
+           .status { width: 150px; justify-content: flex-end; }
+           .date { width: 120px; justify-content: flex-end; }
+           .col.date span {
+                color: #70728f;
+                font-size: 0.85rem;
+           }
+
+           .issue-id { color: var(--primary-color); }
+           .issue-id:hover { color: var(--sidebar-active); }
+           .issue-subject { color: var(--sidebar-active); }
+           .issue-subject:hover { color: var(--primary-color); }
+
+            .status-new { color: var(--status-new); }
+            .status-in_progress { color: var(--status-in-progress); }
+            .status-ready_for_test { color: var(--status-ready-for-test); }
+            .status-closed { color: var(--status-closed); }
+            .status-needs_info { color: var(--status-needs-info); }
+            .status-rejected { color: var(--status-rejected); }
+            .status-postponed { color: var(--status-postponed); }
+
+           .status-dropdown {
+               position: relative;
+               width: 100%;
+               height: auto;
+           }
+
+           .status-current {
+               list-style: none;
+                cursor: pointer;
+                padding: 2px 0 2px 10px;
+                display: flex;
+                justify-content: flex-end;
+                align-items: center;
+                line-height: 1;
+                gap: 10px;
+           }
+           .status-current::-webkit-details-marker {
+               display: none;
+           }
+
+           .status-menu {
+               position: absolute;
+               top: 110%;
+               left: 0;
+               width: 100%;
+               background: white;
+               border: 1px solid #d8dee9;
+               border-radius: 4px;
+               display: flex;
+               flex-direction: column;
+               padding: 5px 0;
+               z-index: 10;
+           }
+
+           .status-menu button {
+               width: 100%;
+               padding: 8px 12px;
+               border: none;
+               background: none;
+               text-align: left;
+               font-size: 14px;
+               color: #008aa8;
+               cursor: pointer;
+           }
+
+           .status-menu button:hover {
+               background: #f1f5f9;
+           }
+
+            .icon-arrow2 {
+               width: 14px;
+               height: 14px;
+               fill: #64748b;
+               color:#008aa8;
+           }
+
+           .sort-container {
+                width: auto;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                color: #70728f;
+                font-weight: 700;
+                font-size: 0.7rem;
+                letter-spacing: 0.05em;
+           }
+
+           .col.title .sort-container { justify-content: flex-start; }
+           .col.status .sort-container { justify-content: flex-end; }
+           .col.date .sort-container { justify-content: flex-end; }
+
+           .icon-sort {
+               width: 14px;
+               height: 14px;
+           }
+
+           .icon-sort use {
+               fill: #cbd5e1;
+           }
+
+           .icon-sort use.active {
+               fill: #008aa8;
+           }
+
+           .circle { display: inline-block; width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; }
+
+           .empty-state { text-align: center; color: #6b7280; padding: 20px; }
+
+           .main-wrapper {
+                flex-grow: 1;
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+                min-width: 0;
+           }
+
+           summary {
+                list-style: none;
+           }
+           summary::-webkit-details-marker {
+               display: none;
+           }
+        </style>
+
+        <svg style="display:none;">
+            <symbol id="icon-arrow-down" viewBox="0 0 17 16"><path d="M4.5 5a1 1 0 0 0-.7.3 1 1 0 0 0 0 1.4l4 4a1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4 1 1 0 0 0-1.4 0L8.5 8.6 5.2 5.3a1 1 0 0 0-.7-.3z"></path></symbol>
+            <symbol id="icon-arrow-right" viewBox="0 0 17 16"><path d="M6.5 3a1 1 0 0 0-.7.3 1 1 0 0 0 0 1.4L9 8l-3.3 3.3a1 1 0 0 0 0 1.4 1 1 0 0 0 1.4 0l4-4a1 1 0 0 0 0-1.4l-4-4a1 1 0 0 0-.7-.3z"></path></symbol>
+            <symbol id="icon-filters" viewBox="0 0 1024 1024"><path d="M0 75.131l416 457.6v236.938l192 179.2v-416.138l416-457.6h-1024zM138.921 136.571h746.179l-338.54 372.398v298.47l-66.186-61.788 0.41-235.331-341.86-373.75z"></path></symbol>
+            <symbol id="icon-sort-up" viewBox="0 0 16 16"><path d="M11.6232 6.57199C12.5713 6.57199 12.9872 5.37569 12.2435 4.7876L8.62027 1.92248C8.25672 1.635 7.74328 1.635 7.37973 1.92248L3.75652 4.7876C3.01283 5.37569 3.42868 6.57199 4.37679 6.57199L11.6232 6.57199Z"></path></symbol>
+            <symbol id="icon-sort-down" viewBox="0 0 16 16"><path d="M11.6232 9.42892C12.5713 9.42892 12.9872 10.6252 12.2435 11.2133L8.62027 14.0784C8.25672 14.3659 7.74328 14.3659 7.37973 14.0784L3.75652 11.2133C3.01283 10.6252 3.42868 9.42892 4.37679 9.42892H11.6232Z"></path></symbol>
+        </svg>
+
+        <input type="checkbox" id="toggle-filters" style="display:none;">
+
+        <div class="issues-container">
+            <div class="issue-header">
+                {% with current_order=request.GET.order|default:"" %}
+                <div class="col type">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'type' %}-type{% else %}type{% endif %}" class="sort-container">
+                        TYPE
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'type' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-type' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="col severity">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'severity' %}-severity{% else %}severity{% endif %}" class="sort-container">
+                        SEVERITY
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'severity' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-severity' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="col priority">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'priority' %}-priority{% else %}priority{% endif %}" class="sort-container">
+                        PRIORITY
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'priority' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-priority' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="col title">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'id' %}-id{% else %}id{% endif %}" class="sort-container">
+                        ISSUE
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'id' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-id' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="col status">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'status' %}-status{% else %}status{% endif %}" class="sort-container">
+                        STATUS
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'status' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-status' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+
+                <div class="col date">
+                    <a href="?{% for k,v_list in request.GET.lists %}{% for v in v_list %}{% if k != 'order' %}{{k}}={{v}}&{% endif %}{% endfor %}{% endfor %}order={% if current_order == 'updated_at' %}-updated_at{% else %}updated_at{% endif %}" class="sort-container">
+                        MODIFIED
+                        <svg viewBox="0 0 16 16" class="icon-sort">
+                            <use href="#icon-sort-up" class="{% if current_order == 'updated_at' %}active{% endif %}"></use>
+                            <use href="#icon-sort-down" class="{% if current_order == '-updated_at' %}active{% endif %}"></use>
+                        </svg>
+                    </a>
+                </div>
+                {% endwith %}
+            </div>
+
+            {% for issue in issues %}
+            <div class="issue-row">
+                <div class="col type"><span class="circle" style="background-color: {{ issue.type.color|default:'#d33d3d' }};" title="{{ issue.type.name|default:'Bug' }}"></span></div>
+                <div class="col severity"><span class="circle" style="background-color: {{ issue.severity.color|default:'#8cdc28' }};" title="{{ issue.severity.name|default:'Normal' }}"></span></div>
+                <div class="col priority"><span class="circle" style="background-color: {{ issue.priority.color|default:'#e4cb3f' }};" title="{{ issue.priority.name|default:'Normal' }}"></span></div>
+                <a href="{% url 'one_issue' issue.id %}" class="col title">
+                    <span class="issue-id">#{{ issue.id }}</span>
+                    <span class="issue-subject">{{ issue.title }}</span>
+                </a>
+                <div class="col status">
+                    <details class="status-dropdown">
+                        <summary class="status-current status-{{ issue.status|lower }}">
+                            {{ issue.status.name }}
+                            <svg class="icon-arrow2"><use href="#icon-arrow-down"></use></svg>
+                        </summary>
+
+                        <div class="status-menu">
+                            {% for status in status_choices %}
+                            <form method="POST" action="{% url 'update_status' issue.id %}">
+                                {% csrf_token %}
+                                <input type="hidden" name="new_status_id" value="{{ status.id }}">
+                                <button type="submit">{{ status.name }}</button>
+                            </form>
+                            {% endfor %}
+                        </div>
+                    </details>
+                </div>
+                <div class="col date"><span>{{ issue.updated_at|date:"d M Y" }}</span></div>
+            </div>
+            {% empty %}
+            <div class="empty-state">No issues found.</div>
+            {% endfor %}
+        </div>
+
+        {% endblock %}
+    </div>
+</main>

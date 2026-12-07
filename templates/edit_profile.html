@@ -1,0 +1,179 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>User Settings - Taiga</title>
+
+
+    <style>
+        /* Fons blanc general */
+        body {
+            background-color: #ffffff;
+            color: #333333;
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        .settings-content {
+            margin-left: 232px;
+            padding: 40px;
+            background-color: #ffffff;
+            min-height: 100vh;
+        }
+
+        .settings-title {
+            color: #008aa8;
+            font-size: 22px;
+            font-weight: 600;
+            margin-bottom: 30px;
+            font-family: "Open Sans", sans-serif;
+        }
+
+        .settings-card {
+            background: #ffffff;
+            width: 100%;
+            max-width: 800px;
+        }
+
+        .field-label {
+            display: block;
+            color: #707070;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .field-group {
+            margin-bottom: 35px;
+        }
+
+        .avatar-edit-container {
+            display: flex;
+            align-items: center;
+            gap: 25px;
+        }
+
+        .avatar-preview {
+            width: 100px;
+            height: 100px;
+            border-radius: 4px;
+            object-fit: cover;
+            background: #f0f0f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.5rem;
+            color: #333;
+            border: 1px solid #ddd;
+        }
+
+        .bio-wrapper textarea {
+            width: 100%;
+            min-height: 120px;
+            background: #ffffff;
+            border: 1px solid #cccccc;
+            color: #000000;
+            padding: 12px;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        .bio-wrapper textarea:focus {
+            outline: none;
+            border-color: #008aa8;
+        }
+
+        .form-actions {
+            display: flex;
+            gap: 15px;
+            margin-top: 10px;
+        }
+
+        .btn-save {
+            background-color: #209b8e;
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-cancel {
+            color: #666666;
+            text-decoration: none;
+            padding: 10px 25px;
+            border-radius: 4px;
+            border: 1px solid #cccccc;
+            font-size: 14px;
+        }
+
+        .btn-cancel:hover {
+            background: #f5f5f5;
+        }
+    </style>
+</head>
+<body>
+
+<main class="main-wrapper">
+    {% include 'topbar.html' %}
+
+    <div class="settings-content">
+        <h1 class="settings-title">User Settings</h1>
+
+        <div class="settings-card">
+            <form method="POST" enctype="multipart/form-data">
+                {% csrf_token %}
+
+                <div class="field-group">
+                    <label class="field-label">Avatar</label>
+                    <div class="avatar-edit-container" style="display: flex; align-items: center; gap: 20px;">
+
+                        <div class="avatar-preview-wrapper">
+                            {% if user.profile.avatar %}
+                            <img src="{{ user.profile.avatar.url }}" style="width: 80px; height: 80px; border-radius: 50%; object-fit: cover;">
+                            {% else %}
+                            <div style="width: 80px; height: 80px; border-radius: 50%; background-color: #008aa8; color: white; display: flex; align-items: center; justify-content: center; font-size: 32px;">
+                                {{ user.username|first|upper }}
+                            </div>
+                            {% endif %}
+                        </div>
+
+                        <div class="avatar-actions" style="display: flex; flex-direction: column; gap: 8px;">
+                            <input type="file" name="avatar" id="avatar-input" accept="image/*" style="display: none;">
+
+                            <label for="avatar-input" class="btn-change" style="background: #e2e8f0; color: #333; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-weight: 600; font-size: 13px; text-align: center; display: inline-block; border: 1px solid #cbd5e1;">
+                                CHANGE
+                            </label>
+
+                            {% if user.profile.avatar %}
+                            <button type="submit" name="clear_avatar" value="true" style="background: #f1f5f9; border: 1px solid #e2e8f0; padding: 6px 12px; border-radius: 4px; cursor: pointer; font-size: 11px; color: #64748b; font-weight: 600;">
+                                RESTORE DEFAULT
+                            </button>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label class="field-label">Bio (max. 210 chars)</label>
+                    <div class="bio-wrapper">
+                        {{ form.bio }}
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn-save">SAVE</button>
+                    <a href="{% url 'profile_page' request.user.username %}" class="btn-cancel">CANCEL</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</main>
+
+</body>
+</html>

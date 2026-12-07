@@ -1,0 +1,2144 @@
+{% load static %}
+{% load tz %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <title>Issue #{{ issue.id }}</title>
+</head>
+<body>
+
+<style>
+    .state-ctrl, .title-edit-form, .desc-edit-form, .modal-overlay { display: none; }
+
+        #toggle-edit-title:checked ~ .main-wrapper .title-display { display: none; }
+        #toggle-edit-title:checked ~ .main-wrapper .title-edit-form { display: block; }
+
+        #toggle-edit-desc:checked ~ .main-wrapper .desc-display { display: none; }
+        #toggle-edit-desc:checked ~ .main-wrapper .desc-edit-form { display: block; }
+
+        #toggle-modal-cancel:checked ~ #custom-confirm-modal { display: flex; }
+        #toggle-modal-delete:checked ~ #delete-confirm-modal { display: flex; }
+        #toggle-modal-deadline:checked ~ #deadline-modal { display: flex; }
+
+    .right-sidebar {
+        width: 300px;
+        padding: 16px;
+        background-color: var(--right-grey);
+        overflow-y: auto;
+        flex-shrink: 0;
+    }
+
+    .content-box {
+        background-color: white;
+        border-radius: 4px;
+        margin-bottom: 8px;
+    }
+
+    .aline {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-top: 10px;
+    }
+
+    .author-wrapper {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-align: right;
+    }
+
+    .add-tag-btn {
+        display: inline-block;
+        padding: 8px;
+        background: var(--right-grey);
+        color: var(--primary-color);
+        border-radius: 4px;
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .add-tag-btn:hover {
+        background: var(--primary-color);
+        color: white;
+    }
+
+    .issue-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        padding: 16px;
+        margin-bottom: 8px;
+    }
+
+    .issue-title-area {
+        width: 100%;
+    }
+
+    .issue-title-area h1 {
+        font-size: 27.2px;
+        font-weight: normal;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 5px;
+    }
+
+    .issue-ref {
+        color: var(--primary-color);
+        font-weight: 600;
+        font-size: 1.7rem;
+        margin-right: .5rem;
+    }
+
+    .issue-meta-text {
+        color: var(--text-muted);
+        margin-bottom: 20px;
+        text-transform: uppercase;
+    }
+
+    .author-info {
+        font-size: 14px;
+        color: var(--text-muted);
+    }
+
+    .author-info span {
+        color: var(--primary-color);
+    }
+
+    .description {
+        font-size: 14px;
+        line-height: 1.5;
+        color: #444444;
+        margin-bottom: 4px;
+        padding: 32px;
+        display: block;
+    }
+
+    .description-placeholder {
+        font-style: italic;
+        color: #a9aabc;
+    }
+
+    .panel-header {
+        background-color: var(--bg-light);
+        padding-left: 16px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-weight: 600;
+        font-size: 16px;
+        color: var(--text-muted);
+        align-content: center;
+        min-height: 36px;
+    }
+
+    .panel-header-com {
+        background-color: var(--bg-light-com);
+        display: flex;
+        align-items: center;
+        font-weight: 600;
+        font-size: 16px;
+        align-content: center;
+        min-height: 36px;
+    }
+
+    .panel-header-names {
+        padding: 12px 16px;
+        color: var(--severity-wishlist);
+        border-bottom: 3px solid var(--bg-light-com);
+        transition: all .1s linear;
+        cursor: pointer;
+    }
+    .panel-header-names:hover {
+        color: #25A28C;
+    }
+
+    .panel-header-names-chosen {
+        color: var(--blue-letter);
+        border-bottom: 3px solid var(--blue-letter);
+    }
+    .panel-header-names-chosen:hover {
+        color: var(--blue-letter);
+    }
+
+    .panel-header-btn {
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+        border: none;
+        width: 32px;
+        height: 32px;
+        cursor: pointer;
+        border-radius: 4px;
+        padding: 8px;
+        font-size: 20px;
+        align-items: center;
+        display: flex;
+        justify-content: center;
+    }
+
+    .dropzone {
+        border: 3px dashed var(--bg-light);
+        padding: 16px;
+        text-align: center;
+        color: var(--severity-wishlist);
+        font-size: 16px;
+        margin-top: 8px;
+    }
+
+    .comment-box {
+        border: 1px solid black;
+        padding: 0px 9.6px 48px;
+        height: 100px;
+        color: var(--text-muted);
+        font-size: 14px;
+        margin-top: 25px;
+    }
+
+    .status-dropdown {
+        font-size: 22.4px;
+        margin-bottom: 31.2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .status-badge {
+        color: white;
+        padding: 2.4px 4px;
+        font-size: 14px;
+        text-transform: uppercase;
+    }
+
+    .status-new { background: var(--status-new); }
+    .status-in_progress { background: var(--status-in-progress); }
+    .status-ready_for_test { background: var(--status-ready-for-test); }
+    .status-closed { background: var(--status-closed); }
+    .status-needs_info { background: var(--status-needs-info); }
+    .status-rejected { background: var(--status-rejected); }
+    .status-postponed { background: var(--status-postponed); }
+
+    .property-list {
+        list-style: none;
+        padding-bottom: 19.2px;
+    }
+
+    .property-item {
+        display: flex;
+        justify-content: space-between;
+        margin-bottom: .5rem;
+        padding: .5rem;
+        position: relative;
+        width: 100%;
+    }
+
+    .property-label {
+        color: var(--text-muted);
+    }
+
+    .property-value {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        color: black;
+    }
+
+    .section-title {
+        padding-top: 19.2px;
+        font-size: 11.2px;
+        color: #2E3440;
+        margin-bottom: 4px;
+        text-transform: uppercase;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 10px;
+        margin-top: 15px;
+    }
+
+    .btn-outline {
+        border: 1px solid var(--bg-light);
+        background: transparent;
+        padding: 6px 12px;
+        font-size: 13px;
+        color: var(--text-muted);
+        cursor: pointer;
+        border-radius: 3px;
+        flex: 1;
+        text-align: center;
+    }
+
+    .btn-outline:hover {
+        background: var(--bg-light);
+    }
+
+    .icon-actions {
+        display: flex;
+        gap: 8px;
+        margin-top: 19.2px;
+    }
+
+    .icon-btn {
+        width: 40px;
+        height: 40px;
+        background: var(--bg-light);
+        border: none;
+        border-radius: 6px;
+        color: var(--primary-color);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.2s;
+    }
+
+    .icon-btn:hover {
+        background: #e2e8f0;
+        color: var(--status-badge);
+    }
+
+    .editable-hover {
+        cursor: pointer;
+        border-radius: 4px;
+        margin-left: -4px;
+    }
+
+    .edit-pencil-icon {
+        opacity: 0;
+        color: black;
+        transition: opacity 0.2s;
+    }
+
+    .editable-hover:hover .edit-pencil-icon {
+        opacity: 1;
+    }
+
+    .title-edit-container {
+        display: flex;
+        gap: 10px;
+        align-items: center; width: 95%;
+    }
+    .title-edit-input {
+        flex-grow: 1;
+        padding: .3rem 1rem .3rem .95rem;
+        font-size: 20px;
+        border: 2px solid var(--color-gray400);
+        border-radius: 4px;
+        color: black;
+        outline: none;
+        font-family: inherit;
+    }
+    .title-edit-input:focus {
+        border-color: var(--primary-color);
+        transition: border .2s linear;
+    }
+
+    .icon-action-btn {
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        color: black;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 6px;
+        border-radius: 4px;
+        transition: background-color 0.2s;
+    }
+    .icon-action-btn:hover {
+        color: var(--primary-color);
+    }
+
+    .pure-textarea {
+        width: 100%;
+        min-height: 200px;
+        padding: 16px;
+        border: 1px solid #c4c4c4;
+        border-radius: 4px;
+        font-family: inherit;
+        font-size: 14px;
+        resize: vertical;
+        outline: none;
+        color: black;
+        background-color: white;
+        margin-bottom: 10px;
+    }
+    .pure-textarea:focus {
+        border-color: black;
+    }
+
+    .wy-footer-buttons {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        padding: 10px 0;
+    }
+    .btn-save-wy {
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+        border: none;
+        border-radius: 4px;
+        padding: .45rem 1rem;
+        cursor: pointer;
+        font-size: 14px;
+        transition: all .3s linear;
+    }
+    .btn-save-wy:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .btn-cancel-wy {
+        background-color: #dbe2ec;
+        color: var(--text-muted);
+        border: none;
+        border-radius: 4px;
+        padding: 8px 16px;
+        cursor: pointer;
+        font-size: 14px;
+        transition: opacity 0.2s;
+    }
+    .btn-cancel-wy:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(255, 255, 255, 0.85);
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+    }
+
+    .modal-content {
+        background: transparent;
+        padding: 30px;
+        text-align: center;
+        max-width: 550px;
+    }
+
+    .modal-content h2 {
+        font-size: 27.2px;
+        color: black;
+        margin-bottom: 20px;
+        font-weight: 500;
+    }
+
+    .modal-content p {
+        font-size: 16px;
+        color: black;
+        margin: 16px 0px;
+        font-weight: 500;
+    }
+
+    .modal-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 30px;
+        margin-top: 30px;
+    }
+
+    .btn-modal-cancel {
+        background: none;
+        border: none;
+        color: var(--principal-color);
+        font-size: 14px;
+        cursor: pointer;
+    }
+    .btn-modal-cancel:hover {
+        color: var(--severity-wishlist);
+    }
+
+    .btn-modal-accept {
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+        border: none;
+        border-radius: 4px;
+        padding: .45rem 1rem;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+        display: inline-block;
+        transition: all .3s linear;
+    }
+    .btn-modal-accept:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .btn-modal-delete {
+        background-color: var(--type-bug);
+        color: white;
+        border: none;
+        border-radius: 4px;
+        padding: .45rem 1rem;
+        font-size: 14px;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        transition: all .3s linear;
+    }
+
+    .assigned-summary {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 12px;
+        border: 1px solid var(--bg-light);
+        border-radius: 4px;
+        background-color: white;
+        position: relative;
+    }
+
+    .assigned-avatar {
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background-color: var(--primary-color);
+        color: white;
+        font-size: 12px;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        text-transform: uppercase;
+    }
+
+    .assigned-meta {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .assigned-label {
+        font-size: 11px;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    .assigned-name {
+        font-size: 13px;
+        color: black;
+        font-weight: 600;
+    }
+
+    .assigned-controls {
+        margin-top: 10px;
+    }
+
+    .assign-actions {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+
+    .assign-actions.single-action {
+        grid-template-columns: 1fr;
+    }
+
+    .assign-actions form {
+        margin: 0;
+    }
+
+    .assign-select {
+        width: 100%;
+        border: 1px solid var(--bg-light);
+        border-radius: 3px;
+        padding: 6px 10px;
+        font-size: 13px;
+        color: black;
+        background-color: white;
+        margin-bottom: 10px;
+    }
+
+    .assign-actions .btn-outline {
+        width: 100%;
+    }
+
+    .btn-add-filled {
+        border: none;
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 700;
+        border-radius: 3px;
+        cursor: pointer;
+        width: 100%;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .btn-add-filled:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .unassign-form {
+        margin: 0;
+        z-index: 2;
+    }
+
+    .unassign-btn {
+        position: absolute;
+        top: 50%;
+        right: 8px;
+        transform: translateY(-50%);
+        width: 24px;
+        height: 24px;
+        border: none;
+        border-radius: 4px;
+        background: transparent;
+        color: #e11d48;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s;
+    }
+
+    .assigned-summary:hover .unassign-btn {
+        opacity: 1;
+        pointer-events: auto;
+    }
+
+    .unassign-btn:hover {
+        background: rgba(225, 29, 72, 0.12);
+    }
+
+    .watcher-actions {
+        margin: 10px 0px 19.2px;
+    }
+
+    .watcher-actions > details,
+    .watcher-actions > form {
+        margin: 0;
+    }
+
+    .watcher-actions .btn-outline {
+        width: 100%;
+        min-height: 32px;
+        box-sizing: border-box;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+    }
+
+    .watch-toggle-btn {
+        white-space: nowrap;
+    }
+
+    .watcher-dropdown > summary {
+        list-style: none;
+        cursor: pointer;
+    }
+    .watcher-dropdown > summary::-webkit-details-marker {
+        display: none;
+    }
+
+    .watchers-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        margin-top: 10px;
+    }
+
+    .watcher-summary {
+        padding-right: 38px;
+    }
+
+    .tiny {
+        font-size: .7rem;
+        align-self: center;
+        color: #70728f;
+    }
+
+    .medium {
+        color: #4c566a;
+        font-size: 14px;
+    }
+
+    .edit-list {
+        cursor: pointer;
+    }
+
+    .property-item.edit-list .tiny {
+        width: 100%;
+    }
+
+    .property-details {
+        position: relative;
+        width: 100%;
+    }
+
+    .property-details summary {
+        list-style: none;
+        width: 100%;
+        outline: none;
+        border-radius: 4px;
+    }
+
+    .property-details form {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        min-width: 140px;
+        z-index: 9999;
+        margin-top: 4px;
+        background-color: white;
+        border: 1px solid #d8dee9;
+        border-radius: 4px;
+        box-shadow: 4px 4px 8px rgba(46, 52, 64, .1);
+        padding: 4px;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+    }
+
+    .option-btn {
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: none;
+        padding: 6px 8px;
+        font-size: 14px;
+        font-family: inherit;
+        color: #4c566a;
+        cursor: pointer;
+        border-radius: 4px;
+        transition: all .3s linear;
+        color: var(--primary-color);
+    }
+    .option-btn:hover {
+        background-color: #ECEFF4;
+        color: #70728F;
+    }
+
+    .circle {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        flex-shrink: 0;         // Aquesta parida evita que els cercles placeholders s'aixafin, no tocar per ara
+    }
+
+    .property-badge {
+        margin-top:-2px;
+        cursor: pointer;
+    }
+
+    #toggle-modal-deadline:checked ~ #deadline-modal { display: flex; }
+    #toggle-modal-deadline-delete:checked ~ #deadline-delete-modal { display: flex; }
+
+    .modal-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(255, 255, 255, 0.92);
+        align-items: center;
+        justify-content: center;
+        z-index: 9999;
+    }
+
+    .deadline-modal-box {
+        position: relative;
+        background: #ffffff;
+        border-radius: 6px;
+        width: min(100%, 620px);
+        padding: 34px 42px 42px;
+        text-align: left;
+        box-shadow: 0 12px 30px rgba(46, 52, 64, 0.12);
+    }
+
+    .deadline-modal-title {
+        font-size: 32px;
+        font-weight: 400;
+        line-height: 1.1;
+        text-align: center;
+        color: #2e3440;
+        margin-bottom: 28px;
+    }
+
+    .deadline-close-btn {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 30px;
+        line-height: 1;
+        color: #4c566a;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .deadline-close-btn:hover {
+        color: #2e3440;
+    }
+
+    .deadline-quick-options {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+        margin-bottom: 22px;
+    }
+
+    .deadline-quick-form {
+        margin: 0;
+    }
+
+    .deadline-quick-btn {
+        width: 100%;
+        border: 0;
+        background: #e8e8ee;
+        color: #70728f;
+        border-radius: 4px;
+        padding: 11px 10px;
+        font-size: 14px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+    }
+
+    .deadline-quick-btn:hover {
+        background: #dde1ea;
+        color: #2e3440;
+    }
+
+    .deadline-quick-btn.active {
+        background: #dbe2ec;
+        color: #2e3440;
+    }
+
+    .deadline-current-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #2e3440;
+        margin-bottom: 8px;
+    }
+
+    .deadline-field {
+        width: 100%;
+        border: 1px solid #c8d0e0;
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 14px;
+        margin-bottom: 16px;
+        background: white;
+        color: #2e3440;
+    }
+
+    .deadline-reason-label {
+        display: block;
+        font-size: 14px;
+        font-weight: 600;
+        color: #2e3440;
+        margin: 8px 0 8px;
+    }
+
+    .deadline-reason-field {
+        width: 100%;
+        min-height: 152px;
+        border: 1px solid #c8d0e0;
+        border-radius: 4px;
+        padding: 10px 12px;
+        font-size: 14px;
+        line-height: 1.4;
+        resize: vertical;
+        color: #2e3440;
+        background: white;
+        outline: none;
+    }
+
+    .deadline-reason-field::placeholder {
+        color: #a0a7b8;
+    }
+
+    .deadline-save-btn {
+        width: 100%;
+        margin-top: 14px;
+        padding: 12px 18px;
+        font-size: 14px;
+        letter-spacing: 0.04em;
+    }
+
+    .deadline-trash-trigger {
+        width: fit-content;
+        height: 34px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        margin-left: auto;
+        margin-top: 14px;
+        color: #4c566a;
+        cursor: pointer;
+        border-radius: 4px;
+    }
+
+    .deadline-trash-trigger:hover {
+        color: #e44057;
+        background: rgba(228, 64, 87, 0.08);
+    }
+
+    .deadline-delete-box {
+        position: relative;
+        background: #ffffff;
+        border-radius: 6px;
+        width: min(100%, 420px);
+        padding: 28px 30px 24px;
+        text-align: center;
+        box-shadow: 0 12px 30px rgba(46, 52, 64, 0.12);
+    }
+
+    .deadline-delete-title {
+        font-size: 24px;
+        font-weight: 400;
+        color: #2e3440;
+        line-height: 1.1;
+        margin-bottom: 14px;
+    }
+
+    .deadline-delete-text {
+        font-size: 16px;
+        color: #4c566a;
+        font-weight: 400;
+        line-height: 1.45;
+        margin: 0;
+    }
+
+    .deadline-delete-date {
+        margin: 14px 0 0;
+        font-size: 16px;
+        font-weight: 400;
+        color: #4c566a;
+    }
+
+    .deadline-delete-form {
+        margin: 0;
+    }
+
+    .deadline-delete-actions {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        gap: 22px;
+        margin-top: 22px;
+    }
+
+    .deadline-delete-cancel {
+        background: none;
+        border: none;
+        color: #0089b7;
+        font-size: 14px;
+        cursor: pointer;
+        text-decoration: none;
+    }
+
+    .deadline-delete-cancel:hover {
+        color: #006d92;
+    }
+
+    .deadline-delete-btn {
+        background: #e44057;
+        color: #ffffff;
+        border: none;
+        border-radius: 4px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        min-width: 120px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        letter-spacing: 0.02em;
+    }
+
+    .deadline-delete-btn:hover {
+        background: #cf2c47;
+    }
+
+    .deadline-title-icon {
+        display: inline-flex;
+        align-items: center;
+        color: #f29f05;
+    }
+
+    .deadline-action-trigger.has-deadline {
+        color: #f29f05;
+    }
+
+    .deadline-action-trigger.has-deadline:hover {
+        color: #d67d00;
+    }
+
+    .comments-panel {
+        padding: 16px;
+    }
+
+    .comments-header {
+        padding: 0;
+        margin-bottom: 12px;
+        align-items: flex-end;
+        justify-content: space-between;
+        border-bottom: 1px solid var(--color-gray400);
+        background-color: #f5f5f8;
+    }
+
+    .comments-tabs {
+        display: flex;
+        align-items: flex-end;
+        gap: 0;
+    }
+
+    .comments-header .panel-header-names {
+        padding: 0 16px 12px;
+        border-bottom: 3px solid transparent;
+        color: #4c566a;
+        font-size: 14px;
+        font-weight: 600;
+        transition: color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .comments-header .panel-header-names:hover {
+        color: #25A28C;
+    }
+
+    .comments-header .panel-header-names-chosen {
+        color: #2e3440;
+        border-bottom-color: #2e3440;
+    }
+
+    .comments-header .panel-header-names-chosen:hover {
+        color: #2e3440;
+    }
+
+    .comments-order-form {
+        margin: 0;
+        height: 100%;
+        display: flex;
+        align-items: flex-end;
+        justify-content: flex-end;
+    }
+
+    .comments-list {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+        margin-bottom: 16px;
+    }
+
+    .comment-item {
+        display: flex;
+        gap: 12px;
+        padding: 14px 0;
+        border-bottom: 1px solid #e3e7ef;
+    }
+
+    .comment-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 4px;
+        background: #d6b0df;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 700;
+        flex-shrink: 0;
+        text-transform: uppercase;
+    }
+
+    .comment-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .comment-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        min-height: 24px;
+        margin-bottom: 8px;
+        gap: 8px;
+    }
+
+    .comment-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 12px;
+        min-height: 24px;
+    }
+
+    .comment-author {
+        color: var(--primary-color);
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .comment-author:hover {
+        text-decoration: underline;
+    }
+
+    .comment-date,
+    .comment-edited {
+        color: var(--text-muted);
+        font-size: 13px;
+    }
+
+    .comment-edited {
+        font-style: italic;
+    }
+
+    .comment-text {
+        font-size: 14px;
+        line-height: 1.55;
+        color: #2e3440;
+    }
+
+    .comments-empty {
+        padding: 14px 0;
+        color: var(--text-muted);
+        font-style: italic;
+        font-size: 14px;
+    }
+
+    .comment-compose {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 10px;
+    }
+
+    .comment-compose-top {
+        margin-top: 0;
+        margin-bottom: 14px;
+    }
+
+    .comment-textarea {
+        width: 100%;
+        min-height: 110px;
+        padding: 12px 14px;
+        border: 1px solid var(--color-gray400);
+        border-radius: 4px;
+        font: inherit;
+        font-size: 14px;
+        color: black;
+        background: white;
+        resize: vertical;
+        outline: none;
+    }
+
+    .comment-textarea:focus {
+        border-color: var(--primary-color);
+    }
+
+    .comment-save {
+        align-self: flex-end;
+        border: none;
+        border-radius: 4px;
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+        padding: .45rem 1rem;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all .2s linear;
+    }
+
+    .comment-save:hover {
+        background-color: var(--primary-color);
+        color: white;
+    }
+
+    .comments-order-btn {
+        display: inline-flex;
+        align-items: center;
+        font-size: 13px;
+        background: none;
+        border: none;
+        color: #2e3440;
+        cursor: pointer;
+        padding: 0 0 12px;
+        font-weight: 500;
+        line-height: 1;
+        transition: color 0.2s;
+        white-space: nowrap;
+    }
+
+    .comments-order-btn:hover {
+        color: var(--primary-color);
+    }
+
+    .comments-list {
+        padding: 12px 0;
+        min-height: 0;
+    }
+
+    .comment-item {
+        display: flex;
+        gap: 12px;
+        padding: 12px 16px;
+        border-bottom: 1px solid #efefef;
+        position: relative;
+        transition: background-color 0.15s;
+    }
+
+    .comment-item:hover {
+        background-color: #f9f9fc;
+    }
+
+    .comment-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background-color: var(--primary-color);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 14px;
+        font-weight: 600;
+        flex-shrink: 0;
+    }
+
+    .comment-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .comment-topline {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        margin-bottom: 8px;
+        gap: 8px;
+    }
+
+    .comment-meta {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-wrap: wrap;
+        font-size: 12px;
+    }
+
+    .comment-author {
+        font-weight: 600;
+        color: #2e3440;
+        text-decoration: none;
+        cursor: pointer;
+    }
+
+    .comment-author:hover {
+        text-decoration: underline;
+    }
+
+    .comment-date {
+        color: #4c566a;
+    }
+
+    .comment-edited {
+        color: #999;
+        font-size: 11px;
+        font-style: italic;
+    }
+
+    .comment-actions {
+        display: flex;
+        gap: 6px;
+        flex-shrink: 0;
+        min-width: 52px;
+        justify-content: flex-end;
+        align-items: center;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition: opacity 0.15s ease, visibility 0.15s ease;
+    }
+
+    .comment-item:hover .comment-actions {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+    }
+
+    .comment-edit-btn,
+    .comment-delete-btn {
+        background: none;
+        border: none;
+        cursor: pointer;
+        font-size: 14px;
+        padding: 2px 6px;
+        border-radius: 3px;
+        transition: background-color 0.2s, transform 0.15s;
+    }
+
+    .comment-edit-btn {
+        color: #434456;
+    }
+
+    .comment-edit-btn:hover {
+        background-color: #e8f0f8;
+        color: var(--primary-color);
+    }
+
+    .comment-delete-btn {
+        color: #e44057;
+    }
+
+    .comment-delete-btn:hover {
+        background-color: #ffe8ea;
+    }
+
+    .comment-text {
+        color: #2e3440;
+        font-size: 14px;
+        line-height: 1.5;
+        word-wrap: break-word;
+    }
+
+    .comment-edit-mode {
+        margin-top: 8px;
+    }
+
+    .comment-edit-textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--color-gray400);
+        border-radius: 4px;
+        font-family: inherit;
+        font-size: 14px;
+        resize: vertical;
+        min-height: 80px;
+        box-sizing: border-box;
+    }
+
+    .comment-edit-buttons {
+        display: flex;
+        gap: 8px;
+        margin-top: 8px;
+    }
+
+    .comment-save,
+    .comment-cancel {
+        padding: 8px 16px;
+        border: none;
+        border-radius: 4px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: opacity 0.2s;
+    }
+
+    .comment-save {
+        background-color: var(--other-blue);
+        color: var(--sidebar-active);
+    }
+
+    .comment-save:hover {
+        background-color: var(--primary-color);
+        color: white;
+        opacity: 1;
+    }
+
+    .comment-cancel {
+        background-color: #d8dee9;
+        color: #2e3440;
+    }
+
+    .comment-cancel:hover {
+        opacity: 0.8;
+    }
+
+    .comment-compose {
+        padding: 12px 16px;
+        border-top: 1px solid var(--color-gray400);
+        background-color: #fff;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .comment-textarea {
+        width: 100%;
+        padding: 10px;
+        border: 1px solid var(--color-gray400);
+        border-radius: 4px;
+        font-family: inherit;
+        font-size: 14px;
+        resize: vertical;
+        min-height: 60px;
+        box-sizing: border-box;
+    }
+
+    .comment-textarea:focus {
+        outline: none;
+        border-color: var(--primary-color);
+        box-shadow: 0 0 0 2px rgba(0, 138, 168, 0.1);
+    }
+
+</style>
+
+<input type="checkbox" id="toggle-edit-title" class="state-ctrl" autocomplete="off">
+<input type="checkbox" id="toggle-edit-desc" class="state-ctrl" autocomplete="off">
+<input type="checkbox" id="toggle-modal-cancel" class="state-ctrl" autocomplete="off">
+<input type="checkbox" id="toggle-modal-delete" class="state-ctrl" autocomplete="off">
+<input type="checkbox" id="toggle-modal-deadline" class="state-ctrl" autocomplete="off">
+<input type="checkbox" id="toggle-modal-deadline-delete" class="state-ctrl" autocomplete="off">
+
+<div class="main-wrapper">
+    {% include 'topbar.html' %}
+
+    <div class="content-layout">
+        <div class="left-sidebar">
+            <div class="sidebar-nav">
+                <div class="sidebar-nav-main">
+                    <a href="{% url 'issues_list' %}" class="nav-item active">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
+                        </svg>
+                        Issues
+                    </a>
+                </div>
+
+                <div class="sidebar-nav-bottom">
+                    <a href="{% url 'settings_statuses' %}" class="nav-item">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" style="vertical-align: middle; margin-right: 8px;">
+                            <path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.56-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.73 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .43-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.49-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/>
+                        </svg>
+                        Settings
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="main-content" style="background-color:var(--bg-light-com)">
+            <div class="content-box">
+                <div class="issue-header">
+                    <div class="issue-title-area">
+                        {% if request.user == issue.created_by %}
+                        <div class="title-display editable-hover">
+                            <h1>
+                                <span class="issue-ref">#{{ issue.id }}</span>
+                                <span>{{ issue.title }}</span>
+                                {% if issue.deadline %}
+                                <span class="deadline-title-icon" title="Deadline: {{ issue.deadline|date:'d/m/Y' }}">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <polyline points="12 7 12 12 15 14"></polyline>
+                                    </svg>
+                                </span>
+                                {% endif %}
+                                <label for="toggle-edit-title" style="cursor: pointer; display: flex; align-items: center; transform: translateY(2px);">
+                                    <svg class="edit-pencil-icon" xmlns="http://www.w3.org/2000/svg" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                    </svg>
+                                </label>
+                            </h1>
+                        </div>
+
+                        <form class="title-edit-form" method="POST" style="margin-bottom: 5px;">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_title">
+                            <div class="title-edit-container">
+                                <input type="text" name="subject" value="{{ issue.title }}" class="title-edit-input" required>
+                                <button type="submit" class="icon-action-btn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+                                        <polyline points="17 21 17 13 7 13 7 21"></polyline>
+                                        <polyline points="7 3 7 8 15 8"></polyline>
+                                    </svg>
+                                </button>
+                                <label for="toggle-edit-title" class="icon-action-btn">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                        <line x1="18" y1="6" x2="6" y2="18"></line>
+                                        <line x1="6" y1="6" x2="18" y2="18"></line>
+                                    </svg>
+                                </label>
+                            </div>
+                        </form>
+                        {% else %}
+                        <h1>
+                            <span class="issue-ref">#{{ issue.id }}</span>
+                            {{ issue.title }}
+
+                            {% if issue.deadline %}
+                            <span class="deadline-title-icon" title="Deadline: {{ issue.deadline|date:'d/m/Y' }}">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="9"></circle>
+                                    <polyline points="12 7 12 12 15 14"></polyline>
+                                </svg>
+                            </span>
+                            {% endif %}
+                        </h1>
+                        {% endif %}
+
+                        <div class="issue-meta-text">ISSUE</div>
+                        <div class="aline">
+                            <div class="add-tag-btn">Add tag +</div>
+
+                            <div class="author-wrapper" style="display: flex; align-items: center; gap: 10px;">
+                                <div class="author-info">
+                                    <a href="{% url 'profile_page' issue.created_by.username %}" style="color: var(--primary-color); text-decoration: none; cursor: pointer;">
+                                        <span>Created by {{ issue.created_by.username }}</span><br>
+                                    </a>
+                                    <span style="font-size: 12px; color: #666;">
+            {{ issue.created_at|localtime|date:"d M Y H:i" }}
+        </span>
+                                </div>
+
+                                <div class="topbar-avatar" style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background-color: #008aa8; color: white; flex-shrink: 0;">
+                                    {% if issue.created_by.profile and issue.created_by.profile.avatar %}
+                                    <img src="{{ issue.created_by.profile.avatar.url }}"
+                                         alt="{{ issue.created_by.username }}"
+                                         style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                    {% else %}
+                                        <span style="font-weight: 600; text-transform: uppercase;">
+                                        {{ issue.created_by.username|first }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="content-box">
+                {% if request.user == issue.created_by %}
+                <div class="desc-display">
+                    <label for="toggle-edit-desc" class="description editable-hover">
+                        {% if issue.description and issue.description != '<p><br></p>' %}
+                        {{ issue.description|safe }}
+                        {% else %}
+                        <span class="description-placeholder">Empty space is so boring... go on, be descriptive...</span>
+                        {% endif %}
+                    </label>
+                </div>
+
+                <form class="desc-edit-form" method="POST" style="padding: 16px;">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="edit_desc">
+
+                    <textarea name="description" class="pure-textarea" placeholder="Empty space is so boring... go on, be descriptive...">{{ issue.description }}</textarea>
+
+                    <div class="wy-footer-buttons">
+                        <button type="submit" class="btn-save-wy">Save</button>
+                        <label for="toggle-modal-cancel" class="btn-cancel-wy">Cancel</label>
+                    </div>
+                </form>
+                {% else %}
+                <div class="description">
+                    {% if issue.description and issue.description != '<p><br></p>' %}
+                    {{ issue.description|safe }}
+                    {% else %}
+                    <p class="description-placeholder">Empty space is so boring... go on, be descriptive...</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+
+                <div style="padding:16px; margin-bottom:32px;">
+                    <div class="panel-header">
+                        {{ issue.attachments.count }} Attachments
+
+                        <form action="{% url 'add_attachment' issue.id %}" method="POST" enctype="multipart/form-data" style="display: inline;">
+                            {% csrf_token %}
+                            <input type="file" name="file" id="main-file-upload" style="display: none;" onchange="this.form.submit()">
+                            <label for="main-file-upload" class="panel-header-btn" style="cursor: pointer; display: flex;">+</label>
+                        </form>
+                    </div>
+
+                    <div class="dropzone">
+                        {% if issue.attachments.exists %}
+                        <ul style="list-style: none; padding: 0; text-align: left; width: 100%; margin: 0;">
+                            {% for att in issue.attachments.all %}
+                            <li style="display: flex; justify-content: space-between; padding: 8px; border-bottom: 1px solid #eee;">
+                                <a href="{{ att.file.url }}" target="_blank" style="color: var(--primary-color); text-decoration: none; cursor: pointer;">
+                                    📎 {{ att }}
+                                </a>
+
+                                {% if att.uploaded_by == request.user %}
+                                <form action="{% url 'delete_attachment' att.id %}" method="POST" style="margin:0;">
+                                    {% csrf_token %}
+                                    <button type="submit" style="background:none; border:none; color:red; cursor:pointer; font-size:12px;">Delete</button>
+                                </form>
+                                {% endif %}
+                            </li>
+                            {% endfor %}
+                        </ul>
+                        {% else %}
+                        There are no attachments yet!
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div style="padding: 16px;">
+                    <div class="comments-panel">
+                        <div class="panel-header-com comments-header">
+                            <div class="comments-tabs">
+                                <span class="panel-header-names panel-header-names-chosen">
+                                    {{ comments|length }} Comments
+                                </span>
+                                <span class="panel-header-names">
+                                    0 Activities
+                                </span>
+                            </div>
+
+                            <form method="POST" class="comments-order-form">
+                                {% csrf_token %}
+                                <input type="hidden" name="action" value="toggle_comments_order">
+                                {% if request.session.comments_order == 'recent' or not request.session.comments_order %}
+                                <button type="submit" class="comments-order-btn">Recent first ˄</button>
+                                {% else %}
+                                <button type="submit" class="comments-order-btn">Older first ˅</button>
+                                {% endif %}
+                            </form>
+                        </div>
+
+                        {% if request.session.comments_order == 'recent' or not request.session.comments_order %}
+                        <form method="POST" action="{% url 'comment_add' issue.id %}" class="comment-compose">
+                            {% csrf_token %}
+                            <textarea
+                                    name="body"
+                                    class="comment-textarea"
+                                    placeholder="Type a new comment here"
+                                    required></textarea>
+                            <button type="submit" class="comment-save">Add comment</button>
+                        </form>
+                        {% endif %}
+
+                        <div class="comments-list">
+                            {% for comment in comments %}
+                            <article id="comment-{{ comment.id }}" class="comment-item">
+                                <input type="checkbox" id="toggle-edit-{{ comment.id }}" class="edit-toggle-checkbox" style="display: none;">
+
+                                <div class="comment-avatar" style="width: 32px; height: 32px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background-color: #008aa8; color: white; flex-shrink: 0;">
+                                    {% if comment.author.avatar_url %}
+                                    <img src="{{ comment.author.avatar_url }}"
+                                         alt="{{ comment.author.username }}"
+                                         style="width: 100%; height: 100%; object-fit: cover; display: block;">
+                                    {% else %}
+                                    <span style="font-size: 14px; font-weight: 600; text-transform: uppercase;">
+                                        {{ comment.author.username|first }}
+                                        </span>
+                                    {% endif %}
+                                </div>
+
+                                <div class="comment-content">
+                                    <div class="comment-topline">
+                                        <div class="comment-meta">
+                                            <a href="{% url 'profile_page' comment.author.username %}" class="comment-author">{{ comment.author.username }}</a>
+                                            <span class="comment-date">{{ comment.created_at|localtime|date:"d M Y H:i" }}</span>
+
+                                            {% if comment.is_edited %}
+                                            <span class="comment-edited">
+                                               Edited {{ comment.updated_at|localtime|date:"d M Y H:i" }}
+                                            </span>
+                                            {% endif %}
+                                        </div>
+
+                                        {% if request.user.id == comment.author.id %}
+                                        <div class="comment-actions">
+                                            <form method="POST" class="comment-action-form" data-comment-id="{{ comment.id }}">
+                                                {% csrf_token %}
+                                                <input type="hidden" name="action" value="edit_comment">
+                                                <input type="hidden" name="comment_id" value="{{ comment.id }}">
+                                                <label for="toggle-edit-{{ comment.id }}" class="comment-edit-btn" style="cursor: pointer; display: inline-block;">
+                                                    ✎
+                                                </label>
+                                            </form>
+                                            <form method="POST" action="{% url 'comment_delete' issue.id comment.id %}" style="display: inline;">
+                                                {% csrf_token %}
+                                                <button type="submit" class="comment-delete-btn">
+                                                    🗑
+                                                </button>
+                                            </form>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="comment-text" id="comment-body-{{ comment.id }}">
+                                        {{ comment.body|linebreaksbr }}
+                                    </div>
+
+                                    {% if request.user.id == comment.author.id %}
+                                    <div id="edit-mode-{{ comment.id }}" class="comment-edit-mode">
+                                        <form method="POST" action="{% url 'comment_edit' issue.id comment.id %}">
+                                            {% csrf_token %}
+                                            <textarea
+                                                    name="body"
+                                                    class="comment-edit-textarea"
+                                                    required>{{ comment.body }}</textarea>
+                                            <div class="comment-edit-buttons">
+                                                <button type="submit" class="comment-save">Save</button>
+                                                <label for="toggle-edit-{{ comment.id }}" class="comment-cancel" style="cursor: pointer;">
+                                                    Cancel
+                                                </label>
+                                            </div>
+                                        </form>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </article>
+                            {% endfor %}
+                        </div>
+
+                        {% if request.session.comments_order == 'older' %}
+                        <form method="POST" action="{% url 'comment_add' issue.id %}" class="comment-compose">
+                            {% csrf_token %}
+                            <textarea
+                                    name="body"
+                                    class="comment-textarea"
+                                    placeholder="Type a new comment here"
+                                    required></textarea>
+                            <button type="submit" class="comment-save">Add comment</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <style>
+                    .comment-edit-mode { display: none; }
+
+                    .edit-toggle-checkbox:checked ~ .comment-content .comment-text {
+                        display: none;
+                    }
+
+                    .edit-toggle-checkbox:checked ~ .comment-content .comment-edit-mode {
+                        display: block;
+                    }
+                </style>
+            </div>
+        </div>
+
+        <div class="right-sidebar">
+            <div class="status-dropdown">
+                {% if issue.status.is_closed %}
+                CLOSED
+                {% else %}
+                OPEN
+                {% endif %}
+                {% if request.user == issue.created_by %}
+                <details class="property-details" name="propiedades">
+                    <summary>
+                        <span class="status-badge property-badge" style="background-color: {{ issue.status.color }}; border-color: {{ issue.status.color }}; display: inline-flex; align-items: center; gap: 4px;">
+                            {{ issue.status.name }} <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-top: 1px;"><path d="M6 9l6 6 6-6"/></svg>
+                        </span>
+                    </summary>
+                    <form method="POST" style="left:0; right:100%;">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="edit_status">
+                        {% for st in status_choices %}
+                        <button type="submit" name="status_id" value="{{ st.id }}" class="option-btn {% if issue.status_id == st.id %}selected{% endif %}" style="display: flex; align-items: center; gap: 8px;">
+                            <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ st.color|default:'#000000' }}; border-radius: 2px;"></span>
+                            {{ st.name }}
+                        </button>
+                        {% endfor %}
+                    </form>
+                </details>
+                {% else %}
+                <span class="status-badge" style="background-color: {{ issue.status.color }}; border-color: {{ issue.status.color }};">
+                    {{ issue.status.name }}
+                </span>
+                {% endif %}
+            </div>
+
+            {% if request.user == issue.created_by %}
+            <ul class="property-list">
+
+                <li class="property-item edit-list">
+                    <details class="property-details" name="propiedades">
+                        <summary>
+                            <div class="property-value">
+                                <div class="tiny">type</div>
+                                <div class="medium">{{ issue.type.name|default:"Bug" }}</div>
+                                <span class="circle" style="background-color: {{ issue.type.color|default:'#d33d3d' }};" title="{{ issue.type.name }}"></span>
+                            </div>
+                        </summary>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_type">
+                            {% for st in type_choices %}
+                            <button type="submit" name="type" value="{{ st.id }}" class="option-btn {% if issue.type_id == st.id %}selected{% endif %}">
+                                <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ st.color|default:'#000000' }}; border-radius: 2px; margin-right: 4px;"></span>{{ st.name }}
+                            </button>
+                            {% endfor %}
+                        </form>
+                    </details>
+                </li>
+
+                <li class="property-item edit-list">
+                    <details class="property-details" name="propiedades">
+                        <summary>
+                            <div class="property-value">
+                                <div class="tiny">severity</div>
+                                <div class="medium">{{ issue.severity.name|default:"Normal" }}</div>
+                                <span class="circle" style="background-color: {{ issue.severity.color|default:'#8cdc28' }};" title="{{ issue.severity.name }}"></span>
+                            </div>
+                        </summary>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_severity">
+                            {% for st in severity_choices %}
+                            <button type="submit" name="severity" value="{{ st.id }}" class="option-btn {% if issue.severity_id == st.id %}selected{% endif %}">
+                                <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ st.color|default:'#000000' }}; border-radius: 2px; margin-right: 4px;"></span>{{ st.name }}
+                            </button>
+                            {% endfor %}
+                        </form>
+                    </details>
+                </li>
+
+                <li class="property-item edit-list">
+                    <details class="property-details" name="propiedades">
+                        <summary>
+                            <div class="property-value">
+                                <div class="tiny">priority</div>
+                                <div class="medium">{{ issue.priority.name|default:"Normal" }}</div>
+                                <span class="circle" style="background-color: {{ issue.priority.color|default:'#e4cb3f' }};" title="{{ issue.priority.name }}"></span>
+                            </div>
+                        </summary>
+                        <form method="POST">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="edit_priority">
+                            {% for st in priority_choices %}
+                            <button type="submit" name="priority" value="{{ st.id }}" class="option-btn {% if issue.priority_id == st.id %}selected{% endif %}">
+                                <span style="display: inline-block; width: 10px; height: 10px; background-color: {{ st.color|default:'#000000' }}; border-radius: 2px; margin-right: 4px;"></span>{{ st.name }}
+                            </button>
+                            {% endfor %}
+                        </form>
+                    </details>
+                </li>
+
+            </ul>
+            {% else %}
+            <ul class="property-list">
+                <li class="property-item">
+                    <div class="property-value">
+                        <div class="tiny">type</div>
+                        <div class="medium">{{ issue.type.name|default:"Bug" }}</div>
+                        <span class="circle" style="background-color: {{ issue.type.color|default:'#d33d3d' }};" title="{{ issue.type.name|default:'Bug' }}"></span>
+                    </div>
+                </li>
+                <li class="property-item">
+                    <div class="property-value">
+                        <div class="tiny">severity</div>
+                        <div class="medium">{{ issue.severity.name|default:"Normal" }}</div>
+                        <span class="circle" style="background-color: {{ issue.severity.color|default:'#8cdc28' }};" title="{{ issue.severity.name|default:'Normal' }}"></span>
+                    </div>
+                </li>
+                <li class="property-item">
+                    <div class="property-value">
+                        <div class="tiny">priority</div>
+                        <div class="medium">{{ issue.priority.name|default:"Normal" }}</div>
+                        <span class="circle" style="background-color: {{ issue.priority.color|default:'#e4cb3f' }};" title="{{ issue.priority.name|default:'Normal' }}"></span>
+                    </div>
+                </li>
+            </ul>
+            {% endif %}
+
+            <hr>
+            <div class="section-title">ASSIGNED</div>
+
+            {% if issue.assignee %}
+            <div class="assigned-summary">
+                <div class="user-avatar-circle" style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background-color: #008aa8; color: white; font-size: 11px; flex-shrink: 0;">
+                    {% if issue.assignee and issue.assignee.profile.avatar %}
+                    <img src="{{ issue.assignee.profile.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+                    {% elif issue.assignee %}
+                    {{ issue.assignee.username|first|upper }}
+                    {% else %}
+                    +
+                    {% endif %}
+                </div>
+
+                <div class="assigned-meta">
+                    <span class="assigned-label">Assigned to</span>
+                    <span class="assigned-name">{{ issue.assignee.username }}</span>
+                </div>
+
+                <form method="POST" class="unassign-form">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="unassign">
+                    <button type="submit" class="unassign-btn" aria-label="Unassign issue">×</button>
+                </form>
+            </div>
+            {% endif %}
+
+
+            <div class="assigned-controls">
+                <div class="assign-actions {% if issue.assignee == request.user %}single-action{% endif %}">
+                    <details class="assign-dropdown">
+                        <summary class="btn-outline">+Add Assigned</summary>
+
+                        <form method="POST" class="assign-dropdown-form">
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="assign_user">
+
+                            <select name="assignee_id" class="assign-select" required>
+                                {% for user in assignable_users %}
+                                <option value="{{ user.id }}" {% if issue.assignee and issue.assignee.id == user.id %}selected{% endif %}>
+                                    {{ user.username }}
+                                </option>
+                                {% endfor %}
+                            </select>
+
+                            <button type="submit" class="btn-add-filled">ADD</button>
+                        </form>
+                    </details>
+
+                    {% if issue.assignee != request.user %}
+                    <form method="POST">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="assign_to_me">
+                        <button type="submit" class="btn-outline">Assign to me</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            <br>
+            <hr>
+
+            <div class="section-title">WATCHERS</div>
+
+            {% if watchers %}
+            <div class="watchers-list">
+                {% for watcher in watchers %}
+                <div class="assigned-summary watcher-summary">
+                    <div class="assigned-avatar" style="width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background-color: #008aa8; color: white; font-size: 11px;">
+                        {% if watcher.profile.avatar %}
+                        <img src="{{ watcher.profile.avatar.url }}" alt="{{ watcher.username }}" style="width: 100%; height: 100%; object-fit: cover;">
+                        {% else %}
+                        {{ watcher.username|first|upper }}
+                        {% endif %}
+                    </div>
+                    <div class="assigned-meta">
+                        <span class="assigned-label">Watcher</span>
+                        <span class="assigned-name">{{ watcher.username }}</span>
+                    </div>
+
+                    <form method="POST" class="unassign-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="remove_watcher">
+                        <input type="hidden" name="watcher_id" value="{{ watcher.id }}">
+                        <button type="submit" class="unassign-btn" aria-label="Remove watcher">×</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+
+            <div class="assign-actions watcher-actions">
+                <details class="watcher-dropdown">
+                    <summary class="btn-outline">+ Add watchers</summary>
+
+                    <form method="POST" class="assign-dropdown-form">
+                        {% csrf_token %}
+                        <input type="hidden" name="action" value="add_watcher">
+
+                        <select name="watcher_id" class="assign-select" required>
+                            {% for user in assignable_users %}
+                            <option value="{{ user.id }}">{{ user.username }}</option>
+                            {% endfor %}
+                        </select>
+
+                        <button type="submit" class="btn-add-filled">ADD</button>
+                    </form>
+                </details>
+
+                <form method="POST">
+                    {% csrf_token %}
+                    <input type="hidden" name="action" value="toggle_watch">
+                    <button type="submit" class="btn-outline watch-toggle-btn">
+                        {% if is_watching %}
+                        <svg style="margin-right: 4px;" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20C5 20 1 12 1 12a21.77 21.77 0 0 1 5.06-6.94"></path>
+                            <path d="M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a21.8 21.8 0 0 1-3.22 4.32"></path>
+                            <path d="M1 1l22 22"></path>
+                        </svg>
+                        Unwatch
+                        {% else %}
+                        <svg style="margin-right: 4px;" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                            <circle cx="12" cy="12" r="3"></circle>
+                        </svg>
+                        Watch
+                        {% endif %}
+                    </button>
+                </form>
+            </div>
+
+            <hr>
+
+            <div class="icon-actions">
+                <label for="toggle-modal-deadline" class="icon-btn deadline-action-trigger {% if issue.deadline %}has-deadline{% endif %}" style="display: flex;" title="Set or edit deadline">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <polyline points="12 6 12 12 16 14"></polyline>
+                    </svg>
+                </label>
+
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <circle cx="10" cy="13" r="2"></circle>
+                        <path d="M14 19c0-1.1-.9-2-2-2H8c-1.1 0-2 .9-2 2"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                    </svg>
+                </button>
+
+                <button class="icon-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+                        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+                    </svg>
+                </button>
+
+                {% if request.user == issue.created_by %}
+                <label for="toggle-modal-delete" class="icon-btn" style="display: flex;">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                </label>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="custom-confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Are you sure you want to close<br>the edit mode?</h2>
+        <p>Remember that if you close the edit mode without saving<br>all the changes will be lost</p>
+        <div class="modal-actions">
+            <label for="toggle-modal-cancel" class="btn-modal-cancel">Cancel</label>
+
+            <a href="" class="btn-modal-accept">ACCEPT</a>
+        </div>
+    </div>
+</div>
+
+<div id="delete-confirm-modal" class="modal-overlay">
+    <div class="modal-content">
+        <h2>Delete issue</h2>
+        <p>Are you sure you want to delete?</p>
+        <p style="font-weight: bold;">{{ issue.title }}</p>
+        <div class="modal-actions">
+            <label for="toggle-modal-delete" class="btn-modal-cancel">Cancel</label>
+
+            <form method="POST" style="margin: 0;">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="delete">
+                <button type="submit" class="btn-modal-delete">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 6px;">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    DELETE
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div id="deadline-modal" class="modal-overlay">
+    <div class="deadline-modal-box">
+        <label for="toggle-modal-deadline" class="deadline-close-btn" aria-label="Cancel deadline popup">×</label>
+
+        <div class="deadline-modal-title">Set due date</div>
+
+        <form method="POST" style="margin: 0;">
+            {% csrf_token %}
+            <input type="hidden" name="action" value="set_deadline">
+
+            <div class="deadline-quick-options">
+                <button type="submit" formnovalidate name="quick_days" value="7" class="deadline-quick-btn">In one week</button>
+                <button type="submit" formnovalidate name="quick_days" value="14" class="deadline-quick-btn">In two weeks</button>
+                <button type="submit" formnovalidate name="quick_days" value="30" class="deadline-quick-btn">In one month</button>
+                <button type="submit" formnovalidate name="quick_days" value="90" class="deadline-quick-btn">In three months</button>
+            </div>
+
+            <label for="deadline-input" class="deadline-current-label">Select date</label>
+            <input
+                    id="deadline-input"
+                    type="date"
+                    name="deadline"
+                    class="deadline-field"
+                    value="{% if issue.deadline %}{{ issue.deadline|date:'Y-m-d' }}{% endif %}"
+                    required
+            >
+
+            <label for="deadline-reason" class="deadline-reason-label">Reason for the due date</label>
+            <textarea
+                    id="deadline-reason"
+                    name="deadline_reason"
+                    class="deadline-reason-field"
+                    placeholder="Why does this user story need a due date?"
+            >{{ issue.deadline_reason }}</textarea>
+
+            <button type="submit" class="btn-save-wy deadline-save-btn">SAVE</button>
+        </form>
+
+        <label for="toggle-modal-deadline-delete" class="deadline-trash-trigger" aria-label="Delete deadline" title="Delete deadline">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+            </svg>
+        </label>
+    </div>
+</div>
+
+<div id="deadline-delete-modal" class="modal-overlay">
+    <div class="deadline-delete-box">
+        <div class="deadline-delete-title">Delete due date</div>
+        <p class="deadline-delete-text">Are you sure you want to delete this due date?</p>
+        <p class="deadline-delete-date">{% if issue.deadline %}{{ issue.deadline|date:'d/m/Y' }}{% else %}Invalid date{% endif %}</p>
+
+        <div class="deadline-delete-actions">
+            <label for="toggle-modal-deadline-delete" class="deadline-delete-cancel">Cancel</label>
+
+            <form method="POST" class="deadline-delete-form">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="remove_deadline">
+                <button type="submit" class="deadline-delete-btn">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="3 6 5 6 21 6"></polyline>
+                        <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                    </svg>
+                    DELETE
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<style>
+.topbar-user-container {
+    position: relative;
+    display: inline-block;
+    padding: 5px;
+}
+.topbar-user-container:hover .topbar-avatar-aux {
+    border: 4px solid var(--severity-wishlist);
+}
+.topbar-user-container:hover .change {
+    color: var(--text-muted);
+}
+
+.topbar-avatar-aux {
+    width: 35px;
+    height: 35px;
+    border-radius: 50%;
+    text-decoration: none;
+    border: 4px solid var(--other-blue);
+    border-radius: 50%;
+}
+.topbar-avatar-aux:hover {
+    border: 4px solid #70728F;
+}
+
+.topbar-user-menu {
+    display: none;
+    position: absolute;
+    top: 100%;
+    right: 0;
+    width: 150px;
+    background-color: var(--right-grey);
+    border-radius: 4px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    z-index: 9999;
+}
+
+.topbar-user-container:hover .topbar-user-menu {
+    display: block;
+}
+
+.topbar-user-menu-button {
+    width: 100%;
+    background: none;
+    border: none;
+    padding: 8px 15px;
+    text-align: left;
+    cursor: pointer;
+    font-size: 14px;
+    color: var(--primary-color);
+}
+
+.topbar-user-menu-button:hover {
+    color: var(--text-muted);
+}
+
+.change {
+    color: var(--primary-color);
+    font-weight: 600;
+}
+</style>
+
+<div class="topbar">
+    <div class="topbar-user-container">
+        <a href="{% url 'profile_page' request.user.username %}" class="topbar-avatar-link" style="text-decoration: none;" title="Ir al perfil">
+            <span class="topbar-avatar topbar-avatar-aux">
+                {% if request.user.profile.avatar %}
+                <img src="{{ request.user.profile.avatar.url }}" style="width: 100%; height: 100%; object-fit: cover;">
+            {% else %}
+                {{ request.user.username|first|upper }}
+            {% endif %}
+            </span>
+            <span class="change">˅</span>
+        </a>
+
+        <div class="topbar-user-menu">
+            <a href="{% url 'edit_profile' %}" style="text-decoration: none;">
+                <button class="topbar-user-menu-button">Edit Profile</button>
+            </a>
+            <form method="post" action="{% url 'logout' %}" class="topbar-logout-form">
+                {% csrf_token %}
+                <button type="submit" class="topbar-user-menu-item topbar-user-menu-button">
+                    Logout
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
