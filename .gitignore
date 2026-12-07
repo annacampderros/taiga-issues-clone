@@ -1,0 +1,11 @@
+.env
+*.sqlite3
+__pycache__/
+*.pyc
+staticfiles/
+venv/
+.venv/
+gcp-keys.json
+node_modules/
+frontend/dist/
+.DS_Store
